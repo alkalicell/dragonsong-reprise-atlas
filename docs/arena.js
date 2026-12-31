@@ -403,12 +403,14 @@ const headSigns={
 function marksAt(s,i,now){return s.marks.filter(m=>m.i===i&&now>=m.from-1e-6&&now<m.to)}
 const tagColor={1:'#ffd84d',2:'#5ce8ff',3:'#ff9ad5'}
 const tagsAt=(s,ids,now)=>s.tags.filter(m=>ids.includes(m.i)&&now>=m.from-1e-6&&now<m.to)
-// One tag sits on the corner. Those of a shared tile stand in two columns beside it.
+// One tag sits on the corner. A shared tile only says whose numbers are in it.
+const tagShape=(at,w,body,edge,who)=>g(at,'<g data-tag="'+who+'"><rect x="'+-w/2+'" y="-8" width="'+w+'" height="16" rx="4.5" fill="#0a1220" stroke="'+edge+'" stroke-width="1.6"/>'+body+'</g>')
+const tagInk=text=>tagColor[text.at(-1)]||'#fff'
 function drawTags(tags,shared=false){
- return tags.map(({i,text},n)=>{
-  const c=tagColor[text.at(-1)]||'#fff',at=shared?[-34-30*Math.floor(n/3),-17+17*(n%3)]:[-20,-19]
-  return g(at,'<g data-tag="'+i+'"><rect x="-14" y="-8" width="28" height="16" rx="4.5" fill="#0a1220" stroke="'+c+'" stroke-width="1.6"/>'+txt([0,0],text,c,12)+'</g>')
- }).join('')
+ if(!shared)return tags.map(({i,text})=>tagShape([-20,-19],28,txt(O,text,tagInk(text),12),tagInk(text),i)).join('')
+ const numbers=[...new Set(tags.map(m=>m.text.at(-1)))].sort(),w=16+numbers.length*16
+ const body=numbers.map((n,j)=>(j?txt([-w/2+j*16+1,0],'/','#8fa6c4',10):'')+txt([-w/2+9+j*16,0],n,tagColor[n],12.5)).join('')+txt([w/2-10.5,0],'號','#e8f1ff',12)
+ return tagShape([-6-w/2,-19],w,body,'#8fa6c4',tags.map(m=>m.i).join())
 }
 function drawMarks(s,i,now){
  const own=marksAt(s,i,now)

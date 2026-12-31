@@ -126,28 +126,28 @@ scenes.finish=(k,v)=>{
  s.say(98.2,104.2,v?'全維空間，離開戰士':'無維空間，貼住戰士').say(109.3,113.3,'打斷至聖祥光').say(114,125,'壓平兩王血量，同時擊破')
  return s
 }
-// The small ring around Grinnaux. Charibert is drawn as north, the way every
-// guide counts, even though he may face another way in game.
+// The small ring around Grinnaux. Charibert stands south of him, as in game. The
+// guides count from Charibert, so their left is east here and their right is west.
 const prison=[-11,0],prisonReach=9.7
 const wingOrder=k=>k===1?[[2,3],[6,7],[4,5],[0,1]]:[[2,3],[4,5],[6,7],[0,1]]
-const mineSpots=k=>k===1?[[7.4,-1],[-7.4,-1],[6.4,-5.4],[-2.4,-7.8]]:[[-7,-2.6],[7,-2.6],[-7,-2.6],[7,-2.6]]
+const mineSpots=k=>k===1?[[-7.4,1],[7.4,1],[-6.4,5.4],[2.4,7.8]]:[[7,2.6],[-7,2.6],[7,2.6],[-7,2.6]]
 function vaultWings(k,start,rescue=false){
- const boss=plus(prison,[0,-6.4]),home=plus(prison,[0,1.2])
+ const boss=plus(prison,[0,5]),home=plus(prison,[0,-1.2])
  const s=script(crowd(home))
  s.art(-1e9,1e9,()=>'<path fill-rule="evenodd" d="M-260 -260H260V260H-260Z M'+px(plus(prison,[-prisonReach,0]))+' a'+prisonReach*unit+' '+prisonReach*unit+' 0 1 0 '+2*prisonReach*unit+' 0 a'+prisonReach*unit+' '+prisonReach*unit+' 0 1 0 '+-2*prisonReach*unit+' 0Z" fill="#1a0b32" fill-opacity=".72"/>'+circle(px(prison),prisonReach*unit,'#c77bff',3.4,'none',.95)+circle(px(prison),prisonReach*unit-4,'#f1dcff',1,'none',.7))
- s.foe('戰',{at:prison,color:'#ff8a5c',dim:.75}).foe('法',{r:4,at:boss,color:'#ffb27a',face:180,from:start+.4})
+ s.foe('戰',{at:prison,color:'#ff8a5c',dim:.75}).foe('法',{r:4,at:boss,color:'#ffb27a',face:0,from:start+.4})
  const order=wingOrder(k),mines=mineSpots(k),hit=n=>start+15.9+5*n+(n?0:0)
- // Haurchefant steps in between the spear and the party.
- s.foe('友',{at:plus(prison,[-19+11,-13]),color:'#7fd6ff',from:start+7,to:start+(rescue?1e9:38)})
- s.link(start+10,start+(rescue?40.5:37),[-22,-22],'友','white')
+ // Haurchefant holds the middle of the hall. The spear comes at him from the east.
+ s.foe('友',{at:O,color:'#7fd6ff',from:start+7,to:start+(rescue?1e9:38)})
+ s.link(start+10,start+(rescue?40.5:37),[22,0],'友','white')
  for(let n=0;n<13;n++)s.hit({t:start+11+n*2,kind:'raid',quiet:true,color:'#8ab8ff',d:n?null:['衝擊波',6,'','每次，約每 2 秒一次']})
  order.forEach((pair,n)=>{
   const t=hit(n)
-  s.move(t-(n?4.2:3.4),t-1.2,{[pair[0]]:plus(boss,[-2.5,-1.5]),[pair[1]]:plus(boss,[2.5,-1.5])})
+  s.move(t-(n?4.2:3.4),t-1.2,{[pair[0]]:plus(boss,[2.2,1.8]),[pair[1]]:plus(boss,[-2.2,1.8])})
   s.hit({t,kind:'spread',from:'法',toward:pair,area:['cone',30,18],lead:2.6,ok:pair,ids:pair,each:1,d:['光翼閃',42]})
   s.mark(t,t+5.4,pair,2661)
   const drop=plus(prison,mines[n])
-  s.move(t+.5,t+3.6,{[pair[0]]:plus(drop,[-.4,0]),[pair[1]]:plus(drop,[.4,0])})
+  s.move(t+.5,t+3.6,{[pair[0]]:plus(drop,[.4,0]),[pair[1]]:plus(drop,[-.4,0])})
   s.hit({t:t+7.9,at:drop,area:['c',3],lead:2.5,color:'#fff1a8',d:n?null:['蒼天刻印',80,'','地雷，兩顆']})
   s.move(t+5.5,t+7.3,{[pair[0]]:home,[pair[1]]:home})
  })
@@ -589,7 +589,7 @@ scenes.mirage=k=>{
 }
 scenes.rescue=k=>{
  const s=vaultWings(k,100,true)
- s.foe('槍',{at:plus(s.foes['友'].keys[0][2],[1.8,-2.4]),color:'#e9d9ff',from:109.6,to:152})
+ s.foe('槍',{at:[4,0],color:'#e9d9ff',from:109.6,to:152})
  s.pill(107,110,'坦克 TLB3',0,'yellow').pill(142,152,'擊破長槍',0,'red')
  s.say(141,152,'貫穿讀完前打掉長槍')
  return s
