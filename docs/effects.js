@@ -1,16 +1,16 @@
 // Status ID → [name, icon, group, what it means].
 const statuses={
- 2661:['蒼穹刻印',215446,'倒數結束時在腳下留下地雷，約 3 秒後爆炸。'],
+ 2661:['蒼天刻印',215446,'倒數結束時在腳下留下地雷，約 3 秒後爆炸。'],
  2662:['空間牢獄',215447,'移動變慢，走出圈外即死。'],
  2733:['動搖',215449,'受到的傷害增加 50%。'],
- 562:['獵物',215026,'被彗星盯上，神聖彗星會連續落在腳下。'],
+ 562:['獵物',215026,'被彗星盯上，神聖隕星會連續落在腳下。'],
  3004:['第一目標',215401,'第一個處理。'],3005:['第二目標',215402,'第二個處理。'],3006:['第三目標',215403,'第三個處理。'],
- 2755:['選定目標：黑暗高跳',215389,'塔生成在腳下。'],2756:['選定目標：黑暗破碎衝',215390,'塔生成在面前 14 米。'],2757:['選定目標：黑暗迴避跳躍',215391,'塔生成在背後 14 米。'],
+ 2755:['鎖定目標：黑暗高跳',215389,'塔生成在腳下。'],2756:['鎖定目標：黑暗破碎衝',215390,'塔生成在面前 14 米。'],2757:['鎖定目標：黑暗迴避跳躍',215391,'塔生成在背後 14 米。'],
  2775:['邪龍之爪',215734,'紅線。受到傷害時削弱左眼。'],2776:['邪龍之牙',215735,'藍線。受到傷害時恢復右眼。'],2777:['爪牙不變',215454,'紅藍不再互換。'],
  3131:['突刺耐性降低',215065,'再吃一次幻象衝會倒下。'],
  2833:['雷翼',215597,'倒數結束時對周圍造成雷屬性傷害。'],
  2976:['死亡宣告',215503,'倒數歸零時倒下，踩白圈可以解除。'],
- 769:['火焰鏈',215666,'被鎖鏈連住，要拉開才會斷。'],
+ 769:['烈焰鏈',215666,'被鎖鏈連住，要拉開才會斷。'],
  2896:['滅殺的誓言',215457,'持續扣血、補量降低。倒數結束時傳給一起分攤的人。'],2897:['滅殺的贖罪',215458,'已經接過，不能再接。'],
  3133:['灼傷',215979,'最大體力降低，受到的傷害增加。'],
  2758:['復仇之炎',215452,'紫色標記，倒數結束時各自分散。'],2759:['同歸於盡之炎',215453,'白色標記，倒數結束時兩人分攤。'],
@@ -84,27 +84,33 @@ function damageFloor(event,options=damageOptions){
  return {total:percent(need),remaining:percent(need-options.shield)}
 }
 const cueLead=1,cueLifetime=2.4,cueFade=.9,cueFlash=.46
-function hitTarget(s,h,d){
- if(isDodge(h,d))return '躲開'
- if(h.kind==='gaze')return '背對'
- const who=h.kind==='near'||h.kind==='raid'?all:struck(s,h).filter(i=>!isDown(s,i,h.t-.01))
- const name=who.length===8?'全體':who.map(i=>roles[i]).join('、')
- return name+(h.kind==='spread'&&who.length>1?'（分散）':h.kind==='stack'&&h.need>1?'（'+h.need+' 人分攤）':'')
+// Whom the hits of one skill at one time take, as one phrase.
+function hitTarget(s,hits){
+ const kinds=hits.map(({h,d})=>isDodge(h,d)?'躲開':h.kind==='gaze'?'背對':'')
+ const taken=hits.filter((_,n)=>!kinds[n]).map(({h})=>h),says=[...new Set(kinds.filter(Boolean))]
+ if(!taken.length)return {target:says.join('、'),who:[]}
+ const met=new Set(taken.flatMap(h=>h.kind==='near'||h.kind==='raid'?all:struck(s,h).filter(i=>!isDown(s,i,h.t-.01))))
+ const who=all.filter(i=>met.has(i)),every=test=>taken.every(test),{need}=taken[0]
+ const how=every(h=>h.kind==='spread')&&who.length>1?'（分散）':need>1&&every(h=>h.kind==='stack'&&h.need===need)?'（'+need+' 人分攤）':''
+ return {target:[who.length===8?'全體':who.map(i=>roles[i]).join('、'),...says].join('、')+how,who}
 }
 // Hits of one skill at one time share a line.
 function damageRows(id,k,v,now){
- const s=sceneOf(id,k,v),rows=[]
+ const s=sceneOf(id,k,v),waves=[],rows=[]
  for(const {h,d} of namesOf(s)){
-  const at=h.t,end=at+cueLifetime
-  if(now<at-cueLead-1e-6||now>=end-1e-6)continue
-  const same=rows.find(r=>r.skill===d[0]&&Math.abs(r.at-at)<.16)
-  const target=hitTarget(s,h,d)
-  if(same){if(!same.target.includes(target))same.target=same.target.replace(/（.*/,'')+'、'+target;continue}
+  if(now<h.t-cueLead-1e-6||now>=h.t+cueLifetime-1e-6)continue
+  const same=waves.find(w=>w.skill===d[0]&&Math.abs(w.at-h.t)<.16)
+  if(same)same.hits.push({h,d})
+  else waves.push({at:h.t,skill:d[0],hits:[{h,d}]})
+ }
+ for(const {at,skill,hits} of waves){
+  const {target,who}=hitTarget(s,hits)
   // The next of a quick series takes over the line of the one before.
-  const before=rows.findIndex(r=>r.skill===d[0]&&r.target===target)
+  const before=rows.findIndex(r=>r.skill===skill&&(r.target===target||r.who.some(i=>who.includes(i))))
   if(before>=0&&now>=at-.25)rows.splice(before,1)
   else if(before>=0)continue
-  rows.push({at,end,skill:d[0],target,profile:isDodge(h,d)||h.kind==='gaze'?null:damageProfile(d)})
+  const taken=hits.find(({h,d})=>!isDodge(h,d)&&h.kind!=='gaze')
+  rows.push({at,end:at+cueLifetime,skill,target,who,profile:taken?damageProfile(taken.d):null})
  }
  return rows
 }

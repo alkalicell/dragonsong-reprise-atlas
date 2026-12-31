@@ -66,14 +66,6 @@ const runSpeed=6
 const spanOf=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 const frontMark=(p,turn,foot,tip,notch=foot+3)=>g(offset(p,...pt(turn,6*Math.abs(Math.sin(turn*Math.PI/90)))),`<path d="M-9 -${foot} L0 -${tip} L9 -${foot} L0 -${notch} Z" fill="#fff" stroke="#071325" stroke-width="2.1" stroke-linejoin="round"/>`,turn)
 const ffSign=(name,p,size,opacity=1)=>g(p,'<g data-symbol="ff-'+name+'" opacity="'+opacity+'" transform="scale('+size/100+') translate(-50 -50)"><use href="#ff-'+name+'"/></g>')
-// The sign's own triangle is not centred on a square. Place its top arrow three
-// times instead, so that the three balance exactly on the middle of the tile,
-// up and down as well as sideways. The pulse scales them about that middle.
-const flareSign=out=>'<g data-symbol="ff-player-prox" fill="none" stroke="#061831" stroke-linejoin="round" stroke-width="3.6" paint-order="stroke fill">'+
- [[0,0,-30],[118,29,15],[-118,-29,15]].map(([turn,x,y])=>{
-  const far=1+out/31
-  return '<g transform="translate('+x*far+' '+y*far+') rotate('+turn+') scale(.82) translate(-51.1 -20)"><use href="#player-prox-RaidPlan_02_2"/><use href="#player-prox-RaidPlan_01_1"/></g>'
- }).join('')+'</g>'
 const conePath='M12 1c5.52 0 10 1.494 10 4.002v.5a1 1 0 0 1 -.121 .477l-8.139 15.006a2 2 0 0 1 -3.489 -.016l-8.13 -14.99a1 1 0 0 1 -.121 -.475v-.5c0 -2.509 4.48 -4.004 10 -4.004'
 const cueImage=(key,x,y,w,h=w)=>'<g transform="translate('+x+' '+y+') scale('+w/24+' '+h/24+') translate(-12 -12)"><path d="'+conePath+'" stroke-width="1.08" stroke="'+(key==='stack'?'#fff3b0':'#ffc6a1')+'" fill="url(#'+(key==='stack'?'cueGold':'cueRed')+')"/></g>'
 function hitBurst(p,u,who){
@@ -281,10 +273,11 @@ function drawHits(s,now,still){
  let under='',over=''
  for(const h of s.hits){
   const {t,kind,lead}=h,stay=h.stay||0
-  if(now<t-lead-1e-6||now>=t+Math.max(hitGlow,stay))continue
+  // A still shows where to stand, not the flash of a hit that has landed.
+  if(now<t-lead-1e-6||now>=t+Math.max(still?0:hitGlow,stay))continue
   const spots=landings(s,h,now),live=now<t-1e-6,u=ramp(now,t-lead,t),after=ramp(now,t,t+hitGlow),c=h.color||hitStyle[kind]||red
   if(kind==='raid'){
-   if(!live&&!still)over+=circle(O,40+200*after,h.color||'#ffd9a0',5*(1-after)+.5,'none',1-after)
+   if(!live)over+=circle(O,40+200*after,h.color||'#ffd9a0',5*(1-after)+.5,'none',1-after)
    continue
   }
   if(kind==='push'){
@@ -315,14 +308,13 @@ function drawHits(s,now,still){
     under+=shape+' fill="'+c+'" fill-opacity="'+(soft?.12+.1*u:.14+.2*u).toFixed(3)+'" stroke="'+c+'" stroke-width="'+(soft?2.2:1.6)+'" stroke-opacity=".85"'+(kind==='stack'?' stroke-dasharray="9 5"':'')+'/>'
    }else{
     if(stay)under+=shape+' fill="'+(h.stain||'#a03bd8')+'" fill-opacity="'+(.3*(1-ramp(now,t+stay-.4,t+stay))).toFixed(3)+'" stroke="'+(h.stain||'#c77bff')+'" stroke-opacity=".7" stroke-width="1.4"/>'
-    if(after<1)under+=shape+' fill="#fff0cf" fill-opacity="'+(.55*(1-after)).toFixed(3)+'" stroke="'+c+'" stroke-width="2.4" stroke-opacity="'+(1-after).toFixed(3)+'"/>'
+    if(after<1&&!still)under+=shape+' fill="#fff0cf" fill-opacity="'+(.55*(1-after)).toFixed(3)+'" stroke="'+c+'" stroke-width="2.4" stroke-opacity="'+(1-after).toFixed(3)+'"/>'
    }
   }
  }
  return {under:'<g clip-path="url(#clip)">'+under+'</g>',over}
 }
 const gazeSign=(p,now)=>g(p,'<g data-gaze="true" fill="none" stroke="#2a0b12" stroke-width="4" paint-order="stroke fill"><path d="M-27 0Q0 -22 27 0Q0 22 -27 0Z" fill="#ffdfe3" stroke="#ff4058" stroke-width="2.4"/><circle r="'+(8.4+.7*Math.sin(now*7)).toFixed(2)+'" fill="#d81e3d" stroke="#6d0a1c" stroke-width="1.6"/><ellipse rx="2.1" ry="7" fill="#22040b" stroke="none"/></g>')
-const crossed=g(O,'<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#ff4058" stroke-width="3.4" stroke-linecap="round"/>')
 const linkStyle={
  line:(p,q)=>tether(p,q),
  fire:(p,q)=>tether(p,q,'#ff7a45'),
@@ -334,10 +326,10 @@ const linkStyle={
  swap:(p,q)=>line(p,q,'#ccf4ff',5,.17)+line(p,q,'#effaff',2.25,.74,'6 5'),
  way:(p,q)=>mechanicArrow(p,q,cyan)
 }
-function drawLinks(s,now){
- const spot=p=>typeof p==='number'?placeAt(s,p,now):typeof p==='string'?foeAt(s,p,now).at:p
+function drawLinks(s,now,P){
+ const spot=p=>typeof p==='number'?P[p]:px(typeof p==='string'?foeAt(s,p,now).at:p)
  return s.links.filter(l=>now>=l.from-1e-6&&now<l.to).map(l=>{
-  let p=px(spot(l.a)),q=px(spot(l.b))
+  let p=spot(l.a),q=spot(l.b)
   const d=spanOf(p,q)
   if(d<2)return ''
   if(typeof l.a==='string'&&d>30)p=between(p,q,20/d)
@@ -384,13 +376,9 @@ function drawCasts(id,s,now,v){
 const headSigns={
  stack:now=>cueImage('stack',0,-3+2.4*Math.sin(now*6.3),25,28),
  wave:now=>cueImage('wave',0,-3+2.4*Math.sin(now*6.3),23,26),
- flare:now=>'<g transform="scale(.5)">'+flareSign(3+3*Math.sin(now*6.3))+'</g>',
- meteor:()=>'<g>'+circle(O,10.5,'#2a0f05',1.5,'#ff9a3d')+'<path d="M-3 5L5 -7M-7 2L0 -8M1 8L8 -2" stroke="#fff0c9" stroke-width="2.3" stroke-linecap="round"/></g>',
  blue:()=>'<g>'+circle(O,10,'#0a1c44',1.6,'#4d8dff')+circle(O,5.2,'#dbe9ff',1.6,'none')+'</g>',
  green:()=>'<g>'+circle(O,10,'#0a2c1c',1.6,'#2fd58c')+circle(O,5.2,'#dcffef',1.6,'none')+'</g>',
  fire:now=>'<g>'+circle(O,10.5,'#2c0a04',1.6,'#ff6a3a')+'<path d="M0 -8C5 -3 5.5 1 4.6 3.4C3.6 6 -3.6 6 -4.6 3.4C-5.2 1 -3 0 -2.6 -2.4C-1 -1.6 -.4 -4 0 -8Z" fill="#ffb27a"/></g>',
- volt:()=>'<g>'+circle(O,10.5,'#231a02',1.6,'#ffe45c')+'<path d="M2 -8L-5 1H0L-2 8L5 -1H0Z" fill="#4a3300"/></g>',
- no:()=>crossed
 }
 function marksAt(s,i,now){return s.marks.filter(m=>m.i===i&&now>=m.from-1e-6&&now<m.to)}
 function drawMarks(s,i,now){
@@ -404,42 +392,83 @@ function drawMarks(s,i,now){
   return headMark(g([n*24-wide/2,0],art))
  }).join('')
 }
-// Tokens that share a spot are pushed apart so each stays readable. Five or
-// more on one spot become a single tile.
-function spreadTokens(P){
- const tiles=[],taken=new Set()
+// Where the tiles are drawn. Only a place of rest has an offset, and it changes
+// only along the player's own walk, so no tile moves while its player stands.
+// Three or more on one spot are one tile, unless their marks tell them apart.
+const tileGap=22,drawnSeats=new WeakMap()
+function seatsOf(s){
+ if(drawnSeats.has(s))return drawnSeats.get(s)
+ const rests=[],seats=new Map(),shared=(a,b)=>Math.min(a.to,b.to)-Math.max(a.from,b.from)
+ for(const i of all)s.segments[i].forEach((seg,n,own)=>{
+  const to=own[n+1]?.t0??1e9
+  if(to>seg.t1+.02)rests.push({i,seg,from:seg.t1,to,p:px(seg.p1),d:[0,0]})
+ })
+ const group=new Map(rests.map(r=>[r,r])),root=r=>group.get(r)===r?r:root(group.get(r))
+ for(const a of rests)for(const b of rests)if(a.i<b.i&&shared(a,b)>.1&&spanOf(a.p,b.p)<5)group.set(root(a),root(b))
+ for(const top of rests.filter(r=>root(r)===r)){
+  const members=rests.filter(r=>root(r)===top),ids=[...new Set(members.map(r=>r.i))].sort((a,b)=>a-b)
+  if(ids.length<2)continue
+  const worn=i=>{const own=members.filter(r=>r.i===i);return s.marks.filter(m=>m.i===i&&own.some(r=>shared(r,m)>.05)).map(m=>m.icon+(m.label||'')).sort().join()}
+  const whole=ids.length>4||ids.length>2&&new Set(ids.map(worn)).size===1
+  for(const r of members){
+   const n=ids.indexOf(r.i)
+   if(whole)r.fixed=true
+   else r.d=[(n%2?13:-13)*(ids.length===3&&n===2?0:1),ids.length>2?(n>1?13:-13):0]
+  }
+ }
+ for(let pass=0;pass<40;pass++)for(const a of rests)for(const b of rests){
+  if(a.i>=b.i||a.fixed&&b.fixed||shared(a,b)<.25)continue
+  const from=offset(a.p,...a.d),to=offset(b.p,...b.d),d=spanOf(from,to)
+  if(d>=tileGap||d<.01)continue
+  const push=(tileGap-d)/(a.fixed||b.fixed?1:2),x=(to[0]-from[0])/d*push,y=(to[1]-from[1])/d*push
+  if(!a.fixed)a.d=offset(a.d,-x,-y)
+  if(!b.fixed)b.d=offset(b.d,x,y)
+ }
+ // A tile may not stand in or out of a hit when its player does not.
+ const hits=s.hits.filter(h=>h.area&&h.kind!=='near')
+ for(const r of rests){
+  const near=hits.filter(h=>h.t+(h.stay||0)>=r.from&&h.t<=r.to).map(h=>[h.area,landings(s,h,h.t)])
+  const same=u=>near.every(([area,spots])=>spots.every(({o,b})=>inArea(area,o,b,r.seg.p1)===inArea(area,o,b,plus(r.seg.p1,r.d.map(n=>n*u/unit)))))
+  const keep=[1,.8,.6,.4,.2].find(same)||0
+  r.d=r.d.map(n=>n*keep)
+ }
+ const atRest=new Map(rests.map(r=>[r.seg,r.d]))
+ for(const i of all){
+  let before=null
+  for(const seg of s.segments[i]){
+   const d0=before?driftAt(before,seg.t0):[0,0]
+   before={...seg,d0,d1:atRest.get(seg)||d0}
+   seats.set(seg,before)
+  }
+ }
+ drawnSeats.set(s,seats)
+ return seats
+}
+const driftAt=({t0,t1,d0,d1},t)=>t>=t1||t1<=t0?d1:between(d0,d1,(t-t0)/(t1-t0))
+function drawnAt(s,i,t){
+ const list=s.segments[i],seats=seatsOf(s)
+ let n=list.length-1
+ while(n&&list[n].t0>t)n--
+ return offset(px(placeAt(s,i,t)),...driftAt(seats.get(list[n]),t))
+}
+const drawnTeam=(s,t)=>all.map(i=>drawnAt(s,i,t))
+function tilesOf(P){
+ const tiles=[],free=[],taken=new Set()
  for(const i of all){
   if(taken.has(i))continue
-  const near=all.filter(j=>!taken.has(j)&&spanOf(P[i],P[j])<5)
-  if(near.length>4){near.forEach(j=>taken.add(j));tiles.push(near)}
+  const same=all.filter(j=>!taken.has(j)&&spanOf(P[i],P[j])<1.5)
+  same.forEach(j=>taken.add(j))
+  if(same.length>1)tiles.push(same)
+  else free.push(i)
  }
- const free=all.filter(i=>!taken.has(i)),Q=P.map(p=>p.slice()),room=25
- // Two sit side by side, three or four make a small square.
- const placed=new Set()
- for(const i of free){
-  if(placed.has(i))continue
-  const near=free.filter(j=>!placed.has(j)&&spanOf(P[i],P[j])<5)
-  near.forEach((j,n)=>{
-   placed.add(j)
-   if(near.length>1)Q[j]=offset(P[j],(n%2?1:-1)*(near.length===3&&n===2?0:13),near.length>2?(n>1?13:-13):0)
-  })
- }
- for(let n=0;n<14;n++)for(const i of free)for(const j of free){
-  if(i>=j)continue
-  let dx=Q[j][0]-Q[i][0],dy=Q[j][1]-Q[i][1],d=Math.hypot(dx,dy)
-  if(d>=room)continue
-  if(d<.6){const a=pt(47+i*97+j*31);dx=a[0];dy=a[1];const l=Math.hypot(dx,dy);dx/=l;dy/=l;d=0}else{dx/=d;dy/=d}
-  const push=(room-d)*.5*.6
-  Q[i]=[Q[i][0]-dx*push,Q[i][1]-dy*push];Q[j]=[Q[j][0]+dx*push,Q[j][1]+dy*push]
- }
- return {tiles,free,Q}
+ return {tiles,free}
 }
 function groupTile(ids,p){
  const focus=ids.includes(follow)
  return g(p,'<title>'+ids.map(i=>roles[i]).join('、')+'</title>'+(focus?circle(O,21,'white',2.2,'none'):'')+roleBadge(focus?memberIcon(follow):partyIcon(8),focus?roles[follow]:ids.length+'人',focus?undefined:cyan))
 }
 function drawParty(pic,still){
- const {scene:s,now}=pic,{tiles,free,Q}=spreadTokens(pic.P)
+ const {scene:s,now,P:Q}=pic,{tiles,free}=tilesOf(Q)
  let out='',labels=''
  for(const ids of tiles){
   const p=pic.P[ids[0]]
@@ -471,13 +500,13 @@ function drawParty(pic,still){
 // One moment of a mechanic. Step n and share f fix the time, nothing else does.
 function scenePose(id,step,k,v,f){
  const now=timeMap(id,step+f),scene=sceneOf(id,k,v)
- return {mechanic:id,step,k,v,now,scene,P:teamAt(scene,now).map(px)}
+ return {mechanic:id,step,k,v,now,scene,P:drawnTeam(scene,now)}
 }
 function drawPose(pic,still=false){
  const {scene:s,now}=pic,hits=drawHits(s,now,still),foes=drawFoes(s,now,still)
  const arts=layer=>s.arts.filter(a=>a.layer===layer&&now>=a.from-1e-6&&now<a.to).map(a=>a.draw(now)).join('')
  return {
-  art:hits.under+'<g clip-path="url(#clip)">'+arts('under')+foes.rings+'</g>'+drawLinks(s,now)+foes.tokens+hits.over+arts('over'),
+  art:hits.under+'<g clip-path="url(#clip)">'+arts('under')+foes.rings+'</g>'+drawLinks(s,now,pic.P)+foes.tokens+hits.over+arts('over'),
   team:drawParty(pic,still)+(still?'':drawCasts(pic.mechanic,s,now,pic.v))
  }
 }

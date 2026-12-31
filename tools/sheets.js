@@ -13,7 +13,7 @@ const sheetSources=['https://jp.finalfantasyxiv.com/lodestone/character/34120564
 // second is one of the phase's clock, just before the hit it shows.
 const sheetRows=[
  ['open',[0,1],'月環與連線',['兩王集中場中',9.8],['月環內接線',23.1]],
- ['open',[2],'七人分攤',['聖光劍舞',25.2],['蒼穹熾焰分攤',28.1]],
+ ['open',[2],'七人分攤',['聖光劍舞',25.2],['蒼天熾焰分攤',28.1]],
  ['slash',[0,1],'兩批點名',['第一批點名',44.7],['第二批點名',51.8]],
  ['dash',[0,1],'擊退與衝刺',['第一次衝刺',63.3],['換到安全半邊',65.9]],
  ['dash',[2,3],'處刑與打斷',['ST 離開人群',69],['第一次打斷',70.6]],
@@ -36,7 +36,7 @@ const sheetRows=[
  ['dive',[2,3],'分攤與第一輪塔',['1 號放塔，其他人分攤',30.3],['3 號踩塔',36.8]],
  ['dive',[4,5,6],'後兩輪',['2 號放塔，1 號踩',43.9],['最後三座塔',52.8]],
  ['fourtower',[0,1,2],'四塔補位',['補隔壁',76.9],['補對角',76.9,1]],
- ['soul',[0,1,2,3],'追魂炮',['引導',81.5],['死刑結算',83.8]],
+ ['soul',[0,1,2,3],'追魂砲',['引導',81.5],['死刑結算',83.8]],
  ['eyes',[0,1],'加護與換色',['起手',10],['換成固定分工',18.6]],
  ['eyes',[2,3],'撞球',['黃球',26.3],['藍球',32.3]],
  ['mirage',[0,1,2],'前兩次換線',['第一次幻象衝',45.4],['第二次',50.4]],
@@ -62,8 +62,8 @@ const sheetRows=[
  ['exa7',[0],'看劍色',['紅劍・圈外',35.9],['藍劍・圈內',35.9,1]],
  ['exa7',[1,2,3],'地火走位',['進後方中心',37.8],['再退一步',39.7]],
  ['akh7',[0,1,2],'3-3-2 踩塔',['紅劍・圈外',57],['藍劍・圈內',57,1]],
- ['giga',[0,1,2,3],'三顆核爆',['第一顆的對面',83.8],['第二顆',87.8]],
- ['round2',[0,1,2],'同樣三招',['死亡輪迴劍六下',135.5],['十億核爆劍',163.5]],
+ ['giga',[0,1,2,3],'三發火光',['第一發的對面',83.8],['第二發的對面',87.8]],
+ ['round2',[0,1,2],'同樣三招',['死亡輪迴劍六下',135.5],['十億火光劍',163.5]],
  ['round3',[0,1,2,3],'最後一輪',['第一組犧牲',246.2],['第二組犧牲',248.9]]
 ]
 // Status icons under a sheet's pictures.
@@ -140,7 +140,7 @@ function web({key,title,k,defs,blocks,accent,positions}){
  <span id="pairCount" role="status"></span>
 </div></div></div>
 <script src="topbar.js"></script>
-<main class="wrap"><header><small>最終幻想 XIV　/　絕境戰</small><h1>幻想龍詩絕境戰</h1>${switcher}<p>${groups[1]}</p><p>灰底為共通步驟。選「比較差別」可並排查看兩套攻略的不同站位。點站位圖可回到動畫。</p><button id="zoom" aria-pressed="false">放大站位圖</button><a href="${sheetSources[k]}" target="_blank" rel="noreferrer">${k===0?'Lily Doll 巨集':'攻略原文'} ↗</a></header>${flow}<p class="credit">P1 與拯救奧爾什方的地板取自莫古力影片，其他場地取自 Tuufless 攻略圖。箭頭、擊退及核爆使用 RaidPlan 圖示，倒錐採用 Tabler。<a href="credits.txt" target="_blank" rel="noopener">素材來源及授權</a>。場標、職能與狀態圖示取自遊戲資料。FINAL FANTASY XIV © SQUARE ENIX。</p><footer>${title}　/　非官方繁中圖解　<a href="#top">回頁首 ↑</a></footer></main>
+<main class="wrap"><header><small>最終幻想 XIV　/　絕境戰</small><h1>幻想龍詩絕境戰</h1>${switcher}<p>${groups[1]}</p><p>灰底為共通步驟。選「比較差別」可並排查看兩套攻略的不同站位。點站位圖可回到動畫。</p><button id="zoom" aria-pressed="false">放大站位圖</button><a href="${sheetSources[k]}" target="_blank" rel="noreferrer">${k===0?'Lily Doll 巨集':'攻略原文'} ↗</a></header>${flow}<p class="credit">P1 與拯救奧爾什方的地板取自莫古力影片，其他場地取自 Tuufless 攻略圖。分攤、擊退及距離衰減使用 RaidPlan 圖示，倒錐採用 Tabler。<a href="credits.txt" target="_blank" rel="noopener">素材來源及授權</a>。場標、職能與狀態圖示取自遊戲資料。FINAL FANTASY XIV © SQUARE ENIX。</p><footer>${title}　/　非官方繁中圖解　<a href="#top">回頁首 ↑</a></footer></main>
 <script>
 const zoom=document.getElementById('zoom')
 zoom.onclick=()=>{const big=document.body.classList.toggle('big');zoom.setAttribute('aria-pressed',big);zoom.textContent=big?'恢復雙欄':'放大站位圖'}

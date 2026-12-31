@@ -5,7 +5,7 @@ for(const it of data){
  const {id}=it,[begin,end]=[timing[id][0][1],timing[id].at(-1)[1]]
  if(rowSteps[id]?.length!==it.rows.length)fail(id+': rowSteps does not match the rows')
  for(const at of rowSteps[id]||[])for(const n of at||[])if(!it.steps[n])fail(id+': row points at step '+n)
- if(leadRow[id]&&!it.rows.some(([label])=>label===leadRow[id]))fail(id+': no row '+leadRow[id])
+ for(const label of leadRows[id]||[])if(!it.rows.some(row=>row[0]===label))fail(id+': no row '+label)
  for(const [,...texts] of it.rows)if(![1,3].includes(texts.length))fail(id+': a row needs one or three texts')
  for(const [title,note] of it.steps)for(const text of [title,note].flat())if(typeof text!=='string'||!text)fail(id+': empty step')
  for(const [label,time,v,texts] of positionShots(id)){
@@ -22,6 +22,8 @@ for(const it of data){
   const s=sceneOf(id,k,v)
   for(const [,,,status] of s.pills)if(status&&!statuses[status])fail(id+': unknown status '+status)
   for(const m of s.marks)if(typeof m.icon==='number'&&!statuses[m.icon])fail(id+': unknown status '+m.icon)
+  // Comets that follow someone may only reach the ones they follow.
+  for(const h of s.hits)if(h.free&&h.on!==undefined)for(const i of struck(s,h))if(!list(h.on).includes(i))fail(id+' '+guides[k]+': '+roles[i]+' stands in a hit meant for others at '+h.t.toFixed(1))
   for(const {t,d} of s.hits)if(d&&(t<begin-1e-6||t>end+1e-6))fail(id+': hit outside the mechanic, '+d[0])
   for(let t=begin;t<=end;t+=.1){
    const [,,reach,round]=reachOf(id)

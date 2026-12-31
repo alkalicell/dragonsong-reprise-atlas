@@ -183,15 +183,15 @@ function writeExample(){
  $('#p2panel').innerHTML=lineUp()
  arrangeCases()
 }
-// The full guide opens with who goes first, or with everyone's own place. The
-// text comes from the concise guide, which lists it below.
+// The full guide opens with who goes first and everyone's own place. The texts
+// come from the concise guide.
 function lineUp(){
- const label=leadRow[item.id]
- if(mode||!label)return ''
- const value=brief[item.id].find(row=>row[1]===label)[2]
- let text=briefText(value,method,variant)
- if(follow>=0)text=text.replaceAll(roles[follow],'<span class="tracked">$&</span>')
- return '<div class="lineUp"><b>'+label+'</b><p>'+text+'</p></div>'
+ if(mode)return ''
+ return (leadRows[item.id]||[]).map(label=>{
+  let text=briefText(brief[item.id].find(row=>unmarked(row[1])===unmarked(label))[2],method)
+  if(follow>=0)text=text.replaceAll(roles[follow],'<span class="tracked">$&</span>')
+  return '<div class="lineUp"><b>'+label+'</b><p>'+text+'</p></div>'
+ }).join('')
 }
 
 const briefRows=({it,from,to})=>brief[it.id].filter(([steps])=>!steps||steps.some(n=>n>=from&&n<to))
@@ -275,8 +275,8 @@ const openFolds=new Set()
 const wordsBeside={
  open:['坦克分工','連線'],symbols:['○ 的左右'],wings:['引導順序','引導左右','放地雷'],
  dive:['箭頭'],soul:['處理'],lance:['安全區','散開','坦克連線','藍點'],staff:['跳斬分組','人數調整','移動方向'],comet:['換位','外塔優先','內塔優先'],
- mirage:['第一次','第二次'],rescue:['沙里貝爾'],wrath:['藍點','連線','火圈'],death:['×','△ □'],meteors:['極限技'],
- breath1:['負責交換'],wroth:['分攤（白＋無）','分散（紫）','順位'],breath2:['坦克單吃'],cauterize:['傳毒'],akh7:['坦克極限技','輪迴後接刀'],exa7:['地火後接刀'],giga:['核爆後接刀']}
+ mirage:['第一次','第二次'],rescue:['沙里貝爾'],wrath:['藍點','連線','火圈'],death:['×','△ □'],meteors:['LB','分工'],
+ breath1:['負責交換'],wroth:['分攤（白＋無）','分散（紫）','順位'],breath2:['坦克單吃'],cauterize:['傳毒'],akh7:['TLB3','輪迴後接刀'],exa7:['地火後接刀'],giga:['火光後接刀'],round2:['接刀順序','TLB3'],round3:['接刀順序']}
 function wordedDifferences(part){
  const {it}=part
  const plain=text=>unmarked(text).replace(/（.*?）/g,'')
@@ -732,9 +732,9 @@ function endRun(){
 let bridgeNote='準備就位'
 function bridgePicture(){
  const prev=precedingItem(),now=timing[item.id][0][1]+t,gone=t+prepTime[item.id]
- const scene=sceneOf(item.id,method,variant),goal=teamAt(scene,now)
- const from=teamAt(sceneOf(prev.id,method,branch(prev)),timing[prev.id].at(-1)[1]-.001)
- const P=goal.map((q,i)=>{const far=gapOf(from[i],q);return px(far<.01?q:between(from[i],q,Math.min(1,gone/Math.min(prepTime[item.id],Math.max(.3,far/runSpeed)))))})
+ const scene=sceneOf(item.id,method,variant),goal=drawnTeam(scene,now)
+ const from=drawnTeam(sceneOf(prev.id,method,branch(prev)),timing[prev.id].at(-1)[1]-.001)
+ const P=goal.map((q,i)=>{const far=spanOf(from[i],q)/unit;return far<.01?q:between(from[i],q,Math.min(1,gone/Math.min(prepTime[item.id],Math.max(.3,far/runSpeed))))})
  return {mechanic:item.id,step:0,k:method,v:variant,now,scene,P}
 }
 function drawBridge(){
@@ -815,7 +815,7 @@ const phaseSources=[
  [[['P4 解說（ハムカツ）',you+'GU918hNeju8'],['邪眼實戰',you+'jwEHtHYDgp0'],['拯救奧爾什方（ぬけまる）',you+'3M8dUee9b8Q']],[['P4 影片',moogleAt(4)]]],
  [[['P5 解說（ハムカツ）',you+'C_X1gKHM8co'],['風槍實戰',you+'biN5YkjijIs'],['死刻解說（はいじあ）',you+'eCixBQKH6w4']],[['P5 採用的影片','https://www.bilibili.com/video/BV1ML4y1w7S6/']]],
  [[['P6 解說（ハムカツ）',you+'tcUENqWFH4g'],['邪念之炎實戰',you+'wl89c94CE0Y'],['冰火線第一次',you+'ELUNLCyfC1g'],['冰火線第二次・腦死',you+'dWs4ym2njzg']],[['P6 影片',moogleAt(5)]]],
- [[['P7 解說（ハムカツ）',you+'pRkdxw9YOLo']],[['P7 影片',moogleAt(6)],['百京核爆劍近戰走位',moogleAt(7)]]]
+ [[['P7 解說（ハムカツ）',you+'pRkdxw9YOLo']],[['P7 影片',moogleAt(6)],['百京火光劍近戰走位',moogleAt(7)]]]
 ]
 const guideUrl=['https://jp.finalfantasyxiv.com/lodestone/character/34120564/blog/5178834/','https://docs.qq.com/doc/DUnhlTUhLSG9qU2h1','https://ffxiv.tuufless.com/elemental/dsr/']
 const links=list=>list.map(([name,url])=>link(url,name+' ↗')).join('')
@@ -837,14 +837,14 @@ function sourcesBody(){
  ${link('https://fuucdayo.com/battle/3414/','ふうc 圖解 ↗')}${link('https://forum.gamer.com.tw/C.php?bsn=17608&snA=22571','巴哈姆特討論串 ↗')}${link('https://docs.google.com/document/d/1FH0xTnmol0Wy0WSsEBME0BKs2lUShaWKKgcCXAXmS7w/edit','Tuufless 繁中翻譯文件 ↗')}
  <h3>時間軸與判定</h3><p>動畫的秒數採公開戰鬥時間軸。範圍、距離與判定次序參照機制紀錄。各階段以轉階事件重新計時，省略因隊伍輸出而變動的等待。沒有公開數據的走動路線為教學示意。</p>
  ${link(cactbotUrl,'戰鬥時間軸 ↗')}${link(bossmodUrl,'機制紀錄 ↗')}
- <h3>招式名稱</h3><p>頂欄可切換招式名稱。以遊戲的招式編號對照三種語言，中文採國服原名轉繁體。攻略內的簡稱、狀態名稱和職位維持原樣。</p>${link('https://github.com/thewakingsands/ffxiv-datamining-cn/blob/master/Action.csv','中文招式資料表 ↗')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/en/Action.csv','English ↗')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/ja/Action.csv','日本語 ↗')}
+ <h3>招式名稱</h3><p>頂欄可切換招式名稱。以遊戲的招式編號對照三種語言，中文採繁體中文版用戶端的名稱。攻略內的簡稱、狀態名稱和職位維持原樣。</p>${link('https://github.com/thewakingsands/ffxiv-datamining-tc/blob/master/Action.csv','中文招式資料表 ↗')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/en/Action.csv','English ↗')}${link('https://github.com/xivapi/ffxiv-datamining/blob/master/csv/ja/Action.csv','日本語 ↗')}
  <h3>場地與圖示</h3><p>P2、P3、P4、P5、P6、P7 的地板取自 Tuufless 攻略圖，P1 與拯救奧爾什方取自莫古力影片，去除圖上的站位後作為底圖。場標、職能方框、狀態與頭標採遊戲圖示。分攤與擊退使用 RaidPlan 圖示，倒錐採 Tabler。</p>${link('credits.txt','素材來源及授權 ↗')}
  <p>FINAL FANTASY XIV © SQUARE ENIX。圖解素材 © 各攻略作者。</p>`
 }
 function helpBody(){
  return `<h3>怎麼使用這張圖</h3><p>先挑階段和機制。按播放鍵右邊的「機制變化」，選擇會改變走位的情境。點選步驟跳到該次判定，相同的處理方式合併顯示，切換解法時會從頭播放。空白鍵播放或暫停，鍵盤左右鍵逐步切換。手機可在圖上左右滑動換步。點選圖中的隊員，即可在三套攻略中追蹤同一人。再次點選可取消。</p>
  <p>「預設攻略」會儲存在此瀏覽器，開新機制時自動套用。分享連結優先顯示指定攻略。</p><p>「自動連播」有兩種播法。「以當下進度往下播放」會接著目前的進度播到後面的機制，「P1-P7完整播放」從頭播放全戰，可切換攻略或跳到指定階段。選「關閉自動連播」會保留當前進度，播完本機制就停止。拖曳時間軸或點選階段會停在選定位置。點時間旁的判定名稱，可從清單直接跳到各次判定。點名、方向和塔位是範例，距離與時間以遊戲內判定為準。比較表按實際站位合併相同的示例，點選小圖可在主圖檢視。</p>
- <h3>機制標記</h3><div class="symbolNotes">${[['stack','分攤','朝內的金色箭頭。與同組隊員集合。'],['knock','擊退','箭頭從擊退來源向外。'],['player-prox','核爆點名','藍色箭頭跟著被點名的人。'],['area-prox','核爆結算','紅環從爆心擴散，僅表示命中瞬間。']].map(([key,name,hint])=>'<div><svg viewBox="-50 -50 100 100" aria-hidden="true">'+ffSign(key,O,92)+'</svg><div><b>'+name+'</b><small>'+hint+'</small></div></div>').join('')}</div><p>戰術圖右上角列出本步的點名與主要狀態，點選可核對編號與圖示。未列出所有同時存在的增減益。</p>
+ <h3>機制標記</h3><div class="symbolNotes">${[['stack','分攤','朝內的金色箭頭。與同組隊員集合。'],['knock','擊退','箭頭從擊退來源向外。'],['area-prox','距離衰減','紅環從爆心擴散，僅表示命中瞬間。離中心越遠傷害越低。']].map(([key,name,hint])=>'<div><svg viewBox="-50 -50 100 100" aria-hidden="true">'+ffSign(key,O,92)+'</svg><div><b>'+name+'</b><small>'+hint+'</small></div></div>').join('')}</div><p>戰術圖右上角列出本步的點名與主要狀態，點選可核對編號與圖示。未列出所有同時存在的增減益。</p>
  <h3>玩家狀態表</h3>${statusTabs(item.p)}
  <h3>戰術圖例</h3><p>圓形代號是敵人，有缺口的外圈是目標圈，缺口為背面，正前方有三角記號。A 北、B 東、C 南、D 西。數字點的位置三套攻略不同，切換攻略會跟著換，點頁尾的「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。</p>
  <p>預設以 1.5× 自動播放。點倍率後拖曳滑桿，1× 為實戰速度。時間軸採用遊戲內的秒數。</p><p>色帶代表作用範圍，金環是塔。五人以上重疊時合併成一格，寫出人數。出局或犧牲的隊員變淡。</p>
