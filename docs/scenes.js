@@ -113,14 +113,15 @@ scenes.dash=k=>{
  // through him and past the middle, so that he stops in the middle.
  const [hisTank,other]=[k?0:1,k?1:0]
  s.chase('戰',60.9,90)
- s.team(66.7,68.6,[1],[-2,-12])
- // He comes down on ST and then looks for his own tank again.
- s.fly('騎',68.4,69,[-1,-12.5]).aim('騎',68.4,'1').aim('騎',70.2,tankOf['騎'](k))
- s.mark(67.3,69.1,1,'wave')
- s.hit({t:69.1,kind:'bust',on:1,area:['c',5],lead:1.8,ok:[1],ids:[1],d:['處刑',190,'T']})
+ // Adelphel comes down on the tank who holds him. The other one has already
+ // spent the invulnerability on the bladedance.
+ s.team(66.7,68.6,[other],[-2,-12])
+ s.fly('騎',68.4,69,[-1,-12.5]).aim('騎',68.4,String(other))
+ s.mark(67.3,69.1,other,'wave')
+ s.hit({t:69.1,kind:'bust',on:other,area:['c',5],lead:1.8,ok:[other],ids:[other],d:['處刑',190,'T']})
  s.move(69.6,72.4,dashEnd(k,true)).move(73.6,76.6,{[hisTank]:dashEnd(k)[hisTank]})
  s.pill(55.8,59.8,'開防擊退',0,'sky').pill(72.4,74.4,(k?'ST':'MT')+' 打斷',0,'yellow')
- s.say(55.8,59.8,'防擊退，避開黑洞').say(60,62.4,'先往騎士對側拉，把戰士帶過去').say(62.4,66.7,'看第一次衝刺往哪側，到那側的花紋尖角').say(66.7,69.1,'ST 離開人群吃處刑').say(72.4,74.4,'打斷至聖祥光').say(74.4,77,roles[hisTank]+' 穿過戰士，把他拉回場中')
+ s.say(55.8,59.8,'防擊退，避開黑洞').say(60,62.4,'先往騎士對側拉，把戰士帶過去').say(62.4,66.7,'看第一次衝刺往哪側，到那側的花紋尖角').say(66.7,69.1,roles[other]+' 離開人群吃處刑').say(72.4,74.4,'打斷至聖祥光').say(74.4,77,roles[hisTank]+' 穿過戰士，把他拉回場中')
  return s
 }
 // ○ D1 D2, × MT H1, △ H2 D3, □ ST D4 in this example.
