@@ -193,9 +193,12 @@ function script(start){
  // A foe is on the field from `from` to `to`. Its keys are [go, by, place, face].
  s.foe=(key,o)=>{s.foes[key]={key,label:key,r:0,from:-1e9,to:1e9,color:'#ff7283',...o,keys:[[-1e9,-1e9,o.at||O,o.face??180]]};return s}
  s.fly=(key,go,by,at,face)=>{s.foes[key].keys.push([go,by,at,face]);return s}
- // From `t` on a foe looks at a player ('0' to '7') or in a fixed direction. A
+ // From `t` on a foe looks at a player ('0' to '7'), in a fixed direction, or at
+ // nobody (null), which leaves him as he is. A
  // foe that is aimed ignores the faces of its keys.
  s.aim=(key,t,who)=>{const aims=s.foes[key].aims??=[];aims.push([t,who]);aims.sort((a,b)=>a[0]-b[0]);return s}
+ // Between these times a foe who is not casting runs after the player he is aimed at.
+ s.chase=(key,from,to)=>{(s.foes[key].chases??=[]).push([from,to]);return s}
  s.link=(from,to,a,b,style='line')=>{s.links.push({from,to,a,b,style});return s}
  s.mark=(from,to,ids,icon,label)=>{for(const i of list(ids))s.marks.push({from,to,i,icon,label});return s}
  // A name for the job someone has, on the upper-left corner of their tile.
@@ -215,45 +218,69 @@ function placeAt(s,i,t){
  return t>=t1||t1<=t0?p1:between(p0,p1,(t-t0)/(t1-t0))
 }
 const teamAt=(s,t)=>all.map(i=>placeAt(s,i,t))
-// How a boss turns in this game: he looks at whoever he is after, all the time,
-// wherever that player runs. A cast holds him in the direction it began with.
-const turnSpeed=430,turnStep=1/30
-function foeSpot(foe,t){
+// How a boss moves in this game, as measured in kill recordings. He runs
+// straight at whoever he is after, stops once that player is in reach, and stays
+// there until they leave his reach. He looks at them all the time. A cast holds
+// him in place, in the direction it began with. So a tank waits on the far side
+// of the spot, lets him come, and then runs through him to turn him.
+const turnSpeed=430,chaseSpeed=8.5,turnStep=1/30
+const chaseGap=foe=>foe.r+2.3
+function foeSpot(s,foe,t){
+ if(foe.chases&&s.ready){
+  const {lo,spots}=trackOf(s,foe),x=Math.max(0,Math.min(spots.length-1.001,(t-lo)/turnStep)),n=Math.floor(x)
+  return between(spots[n],spots[n+1],x-n)
+ }
  let at=foe.keys[0][2]
  for(const [go,by,to] of foe.keys){if(go>t)break;if(to)at=between(at,to,by<=go?1:ramp(t,go,by))}
  return at
 }
-function lookAt(s,foe,t){
- const who=(foe.aims.findLast(([from])=>from<=t+1e-6)||foe.aims[0])[1]
- if(typeof who==='number')return who
- const here=foeSpot(foe,t),there=placeAt(s,+who,t)
+const targetOf=(foe,t)=>(foe.aims.findLast(([from])=>from<=t+1e-6)||foe.aims[0])[1]
+function lookFrom(s,foe,t,here){
+ const who=targetOf(foe,t)
+ if(who===null||typeof who==='number')return who
+ const there=placeAt(s,+who,t)
  return gapOf(here,there)<.6?null:bearing(here,there)
 }
-function turnsOf(s,foe){
- if(foe.turns)return foe.turns
- // A boss who stays between two mechanics goes on from the way he faced.
+function trackOf(s,foe){
+ if(foe.track)return foe.track
+ // A boss who stays between two mechanics goes on from where he stood.
  const was=s.before?.foes[foe.key],stays=was?.aims&&foe.from<=s.start&&was.to>=s.start
  const [lo,hi]=[stays?s.start:timing[s.id][0][1]-14,timing[s.id].at(-1)[1]+5]
- const casts=enemyWindows[s.p].filter(([,,,actor])=>actor===foe.key).map(([start,end,,,stop=end])=>[start,stop]),faces=[]
- let face=stays?faceAt(s.before,was,lo):lookAt(s,foe,Math.max(lo,foe.from))??0
+ const casts=enemyWindows[s.p].filter(([,,,actor])=>actor===foe.key).map(([start,end,,,stop=end])=>[start,stop])
+ const faces=[],spots=[],flies=foe.keys.slice(1).filter(([,,to])=>to)
+ let at=stays?foeSpot(s.before,was,lo):foe.keys[0][2],walking=false,left=null,held=null,goal=null
+ let face=stays?faceAt(s.before,was,lo):lookFrom(s,foe,Math.max(lo,foe.from),at)??0
  for(let t=lo;t<=hi;t+=turnStep){
-  const cast=casts.find(([a,b])=>t>=a&&t<b),goal=stays&&cast?.[0]<lo?null:lookAt(s,foe,cast?cast[0]:Math.max(t,foe.from))
+  const now=Math.max(t,foe.from),cast=casts.find(([a,b])=>t>=a&&t<b),who=targetOf(foe,now)
+  const fly=flies.findLast(([go])=>go<=t),flying=fly&&t<fly[1]+turnStep
+  if(foe.chases){
+   if(flying){
+    if(left?.fly!==fly)left={fly,at}
+    at=between(left.at,fly[2],fly[1]<=fly[0]?1:ramp(t,fly[0],fly[1]));walking=false
+   }else if(!cast&&typeof who==='string'&&foe.chases.some(([a,b])=>t>=a&&t<b)){
+    const there=placeAt(s,+who,t),over=gapOf(at,there)-chaseGap(foe)
+    walking=over>(walking?0:.6)
+    if(walking)at=between(at,there,Math.min(over,chaseSpeed*turnStep)/gapOf(at,there))
+   }else walking=false
+  }else at=foeSpot(s,foe,t)
+  if(cast!==held){held=cast;if(cast)goal=stays&&cast[0]<lo?null:lookFrom(s,foe,now,at)}
+  if(!cast)goal=lookFrom(s,foe,now,at)
   if(goal!==null){
-   const left=(goal-face+540)%360-180,most=turnSpeed*turnStep
-   face+=!stays&&t<=foe.from?left:Math.max(-most,Math.min(most,left))
+   const more=(goal-face+540)%360-180,most=turnSpeed*turnStep
+   face+=!stays&&t<=foe.from?more:Math.max(-most,Math.min(most,more))
   }
-  faces.push(face)
+  faces.push(face);spots.push(at)
  }
- return foe.turns={lo,faces}
+ return foe.track={lo,faces,spots}
 }
 function faceAt(s,foe,t){
- if(!s.ready)return lookAt(s,foe,t)??0
- const {lo,faces}=turnsOf(s,foe),x=Math.max(0,Math.min(faces.length-1.001,(t-lo)/turnStep)),n=Math.floor(x)
+ if(!s.ready)return lookFrom(s,foe,t,foeSpot(s,foe,t))??0
+ const {lo,faces}=trackOf(s,foe),x=Math.max(0,Math.min(faces.length-1.001,(t-lo)/turnStep)),n=Math.floor(x)
  return ((faces[n]+(faces[n+1]-faces[n])*(x-n))%360+360)%360
 }
 function foeAt(s,key,t){
  const foe=s.foes[key]
- if(foe.aims)return {at:foeSpot(foe,t),face:faceAt(s,foe,t)}
+ if(foe.aims)return {at:foeSpot(s,foe,t),face:faceAt(s,foe,t)}
  let at=foe.keys[0][2],face=foe.keys[0][3]
  const aim=(f,now,here)=>typeof f==='function'?f(now):typeof f==='string'?bearing(here,placeAt(s,+f,now)):f
  for(const [go,by,to,next] of foe.keys){

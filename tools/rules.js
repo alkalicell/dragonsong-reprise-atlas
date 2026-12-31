@@ -16,6 +16,24 @@ for(const it of data.filter(({id})=>scenes[id]&&(!only||only.includes(id)))){
    if(next&&next.t0<t1-.35&&!push&&!list[n].walk&&gapOf(placeAt(s,i,next.t0),p1)>1.2)tell(t1,roles[i]+' is called away before arriving')
    if((round?Math.hypot(...p1):Math.max(...p1.map(Math.abs)))>reach-.2)tell(t1,roles[i]+' leaves the floor')
   }))
+  // A boss only ever walks towards the player he is after. He never passes them,
+  // and he does not stand still while they are out of his reach. Nidhogg and the
+  // Dragon-king never leave the middle, in every recording, so they only turn.
+  if(it.p!==4&&it.p!==6)for(const key in s.foes){
+   const foe=s.foes[key];let far=0,wrong=0
+   if(!foe.aims)continue
+   const casts=enemyWindows[it.p].filter(w=>w[3]===key)
+   for(let t=Math.max(begin,foe.from+.2);t<Math.min(end,foe.to)-.1;t+=.1){
+    const who=targetOf(foe,t)
+    if(typeof who!=='string')continue
+    const a=foeSpot(s,foe,t),b=foeSpot(s,foe,t+.1),there=placeAt(s,+who,t),pace=gapOf(a,b)/.1
+    const away=pace>1.5&&pace<15&&(gapOf(a,there)<foe.r||angleGap(bearing(a,b),bearing(a,there))>50)
+    wrong=away?wrong+.1:0
+    if(Math.abs(wrong-.3)<.05)tell(t,key+' walks away from '+roles[+who])
+    far=it.p!==3&&it.p!==7&&pace<.5&&gapOf(a,there)>chaseGap(foe)+1.5&&!casts.some(([x,y,,,z=y])=>t>=x-.3&&t<z+.3)?far+.1:0
+    if(Math.abs(far-1.5)<.05)tell(t,key+' stands still while '+roles[+who]+' is '+gapOf(a,there).toFixed(1)+' away')
+   }
+  }
   for(const h of s.hits){
    seenHits.add(h.kind)
    // An auto-attack needs its foe on the field and, except from the eyes, in reach.
@@ -29,7 +47,7 @@ for(const it of data.filter(({id})=>scenes[id]&&(!only||only.includes(id)))){
    if(h.t<begin-1||h.t>end+1)tell(h.t,'hit outside the walkthrough')
    // A swing goes where the boss looks.
    if(typeof h.from==='string'&&s.foes[h.from].aims&&(typeof h.b==='number'||h.kind==='bust'&&h.toward!==undefined)&&['cone','rect'].includes(h.area?.[0])){
-    const {face}=foeAt(s,h.from,h.t),aim=landings(s,h,h.t)[0].b
+    const {face}=foeAt(s,h.from,h.t),aim=landings(s,h,h.t)[0].b-(h.off||0)
     if(angleGap(face,aim)>12)tell(h.t,(h.d?.[0]||h.kind)+' goes to '+aim.toFixed(0)+' while he looks to '+face.toFixed(0))
    }
    if(!h.area||h.kind==='near'||h.free)continue

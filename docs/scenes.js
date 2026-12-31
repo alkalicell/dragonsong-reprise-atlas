@@ -24,15 +24,17 @@ const tankOf={'騎':k=>k?'1':'0','戰':k=>k?'0':'1'}
 const hold=(s,k,...names)=>{for(const name of names)s.aim(name,-1e9,tankOf[name](k));return s}
 scenes.open=k=>{
  const tied=k?0:1,other=1-tied
- // Everyone waits south of the middle. The knights start on the north side and
- // walk in, and the tanks run past them to turn them north.
- const s=script(crowd([0,8],{0:[-2.5,5],1:[2.5,5]}))
+ // Both knights start in the north and run at their tanks. The tanks wait south
+ // of the middle, so the knights stop in the middle. Only then do the tanks run
+ // through them to the north side, and the knights turn after them.
+ const s=script(crowd([0,9.6],{[tied]:[-2.6,6.2],[other]:[3,3]}))
  knights(s,{'騎':{at:[-8,-17]},'戰':{at:[8,-17]}})
- hold(s,k,'騎','戰').fly('騎',1.1,4.4,[0,-2.5]).fly('戰',1.1,4.4,[0,.5])
+ hold(s,k,'騎','戰').chase('騎',1.3,6).chase('戰',1.3,6)
  // The tether starts on anyone, here D4, who stands a step beside the others so
  // the line can be told apart.
  const victim=7,beside=[4.3,3.6]
- s.move(2.4,5,{0:[tied?-1.5:1.5,-6.5],1:[tied?1.5:-1.5,-6.5]}).team(3.4,5,all.slice(2,7),[0,4.6]).move(3.4,5,{[victim]:beside})
+ s.move(3.5,5.4,{0:[tied?-1.5:1.5,-5.3],1:[tied?1.5:-1.5,-5.3]}).team(3.9,5.4,all.slice(2,7),[0,4.6]).move(3.9,5.4,{[victim]:beside})
+ s.say(0,3.4,'坦克在南側等，兩王追到場中').say(3.4,5.8,'坦克穿到北側，王轉過去')
  s.hit({t:10,kind:'raid',d:['至聖',46]})
  // The knight turns to the tied player. One tank runs into the line in front of
  // him, takes it, and leads the knight's sword back to the north side.
@@ -41,8 +43,9 @@ scenes.open=k=>{
  s.aim('騎',17.8,String(victim)).aim('騎',taken,String(tied)).aim('騎',28.4,String(other))
  s.move(18.2,taken,{[tied]:mid([0,-2.5],beside,.66)}).move(taken+.15,22,{[tied]:[0,-4.8]}).move(19.4,21.4,{[other]:[0,4.6]})
  s.move(23.4,24.2,{[victim]:[0,4.6]})
+ // The stack is done: his own tank goes back north to hold him there.
+ s.move(28.4,30.4,{[other]:[-1.2,-5.8],[tied]:[1.2,-3.4]})
  s.hit({t:23.2,from:'戰',area:['d',6,40],lead:5,d:['無維空間',99,'','即死級']})
- s.fly('騎',22.9,23.2,[0,-3.4])
  s.hit({t:23.2,kind:'bust',on:tied,area:['c',2],ids:[tied],lead:3,ok:[tied],d:['聖盾猛擊',40,'T']})
  for(let n=0;n<7;n++)s.hit({t:25.3+n*.4,kind:'bust',from:'騎',b:0,area:['cone',90,16],lead:n?.3:2.1,ok:[tied],quiet:n>0,d:n?null:['聖光劍舞',25,'T','連砍 7 次，每刀']})
  const share=all.filter(i=>i!==tied)
@@ -54,7 +57,7 @@ scenes.open=k=>{
 }
 scenes.slash=k=>{
  const s=script(crowd([0,4.6],{0:k?[1.2,-3.4]:[-1.2,-5.8],1:k?[-1.2,-5.8]:[1.2,-3.4]}))
- knights(s,{'騎':{at:[0,-3.4],to:38.4}})
+ knights(s,{'騎':{to:38.4}})
  // Once in the middle Grinnaux stops looking at anyone until both lines are out.
  hold(s,k,'騎','戰').aim('戰',37,0).aim('戰',52.6,tankOf['戰'](k)).fly('戰',35.6,36.5,O)
  const [one,two]=slashPairs,sides=k===2?[southMarks(k),northMarks(k)]:[northMarks(k),southMarks(k)]
@@ -82,6 +85,8 @@ const flareSpots=()=>{
  const [a,b,c,d,e]=dashStops,f=7.5/22,scale=(p,n)=>[p[0]*n,p[1]*n]
  return [a,mid(a,b),b,scale(b,f),scale(c,f),c,mid(c,d),d,scale(d,f),scale(e,f),e]
 }
+// After the execution: everyone beside Adelphel, his tank on the far side.
+const dashEnd=(k,before)=>crowd([-5.6,-11.4],{[k?1:0]:[3.4,-13.6],[k?0:1]:before?[-11.4,-11.4]:[4.45,4.45]})
 scenes.dash=k=>{
  const s=script(crowd([-3.5,1]))
  s.foe('戰',{r:4,at:O,color:'#ff8a5c'}).foe('騎',{r:4,at:[22,0],face:270,color:'#9fc0ff',from:55})
@@ -96,35 +101,35 @@ scenes.dash=k=>{
  })
  flareSpots().forEach((p,n)=>s.hit({t:64.6+n*.5,at:p,area:['c',9],lead:2.4,color:'#ffe27a',d:n?null:['明光散裂',60,'','附加傷害降低']}))
  s.team(61.2,63.9,all,[-11.5,-11.5])
- // Grinnaux follows his tank, there and back.
- s.fly('戰',61.4,63.6,[-7,-7])
+ // Grinnaux runs after his tank, there and back. For the way back the tank runs
+ // through him and past the middle, so that he stops in the middle.
+ const [hisTank,other]=[k?0:1,k?1:0]
+ s.chase('戰',60.9,90)
  s.team(66.7,68.6,[1],[-2,-12])
  // He comes down on ST and then looks for his own tank again.
  s.fly('騎',68.4,69,[-1,-12.5]).aim('騎',68.4,'1').aim('騎',70.2,tankOf['騎'](k))
  s.mark(67.3,69.1,1,'wave')
  s.hit({t:69.1,kind:'bust',on:1,area:['c',5],lead:1.8,ok:[1],ids:[1],d:['處刑',190,'T']})
- s.fly('戰',70.5,72.3,[-1.6,-2])
- s.team(70.4,73.4,all,[-5,-7]).team(72.4,74.2,[k?1:0],[-3,-9])
+ s.move(69.6,72.4,dashEnd(k,true)).move(73.6,76.6,{[hisTank]:dashEnd(k)[hisTank]})
  s.pill(55.8,59.8,'開防擊退',0,'sky').pill(72.4,74.4,(k?'ST':'MT')+' 打斷',0,'yellow')
- s.say(55.8,59.8,'防擊退，避開黑洞').say(61.2,66.7,'往第一次衝刺那側，花紋尖端').say(66.7,69.1,'ST 離開人群吃處刑').say(72.4,76.4,'打斷至聖祥光')
+ s.say(55.8,59.8,'防擊退，避開黑洞').say(61.2,66.7,'往第一次衝刺那側，花紋尖端').say(66.7,69.1,'ST 離開人群吃處刑').say(72.4,74.4,'打斷至聖祥光').say(74.4,77,roles[hisTank]+' 穿過戰士，把他拉回場中')
  return s
 }
 // ○ D1 D2, × MT H1, △ H2 D3, □ ST D4 in this example.
 const symbolOf=['×','□','×','△','○','○','△','□']
 const symbolAngles=k=>{const a=[0,45,180,k===2?135:315,270,90,k===2?315:135,225];return a}
 scenes.symbols=k=>{
- const s=script(crowd([-5,-7]))
- s.foe('戰',{r:4,at:[-1.6,-2],face:315,color:'#ff8a5c'}).foe('騎',{r:4,at:[-1,-12.5],face:200,color:'#9fc0ff'})
+ const s=script(dashEnd(k))
+ s.foe('戰',{r:4,at:O,face:315,color:'#ff8a5c'}).foe('騎',{r:4,at:[-1,-12.5],face:200,color:'#9fc0ff'})
  hold(s,k,'騎','戰')
  showTears(s,k,50)
  const angles=symbolAngles(k)
- // Both come to the middle, run after their own tanks once the chains throw
- // everyone out, and come back with them.
- const his=angles[k?1:0],other=angles[k?0:1]
- s.fly('戰',77.4,78.6,O).fly('騎',77.4,78.6,[0,-4.4])
- s.fly('騎',87,88.5,pol(his,14.4)).fly('騎',92.2,95,[0,-3])
- s.fly('戰',87.8,89.4,pol(other,8.5)).fly('戰',89.8,92.4,O)
- s.team(77.5,79.6,all,[0,3])
+ // Both run after their own tanks once the chains throw everyone out. To bring
+ // them back each tank runs through his knight and past the middle, waits for
+ // him to arrive, and only then goes to the north side to turn him.
+ const [hers,his]=[k?1:0,k?0:1],past=(from,to,far)=>plus(to,pol(bearing(from,to),far))
+ s.chase('騎',77.2,81.2).chase('騎',86.9,98).chase('戰',86.9,98)
+ s.team(77.4,79.8,all,[0,3])
  s.move(81.6,84,angles.map(a=>pol(a,3.2)))
  all.forEach(i=>s.mark(81.2,88.2,i,symbolOf[i]))
  for(const [a,b] of [[0,2],[1,7],[3,6],[4,5]])s.link(83,86.62,a,b,'chain')
@@ -132,9 +137,11 @@ scenes.symbols=k=>{
  s.move(86.2,86.8,angles.map(a=>pol(a,19.2)),true)
  s.move(86.9,87.5,angles.map(a=>pol(a,a%90?21.5:20.4)))
  s.hit({t:88.2,kind:'spread',on:all,area:['c',10],lead:1.8,d:['天火',45]})
- s.move(88.5,92,crowd([0,4.6],tankPost))
+ s.team(88.5,92,[2,3,4,5,6,7],[0,4.6])
+ s.move(88.5,92.2,{[his]:pol(angles[his]+180,6.3)}).move(93.2,94.8,{[his]:tankPost[his]})
+ s.move(91,94.8,{[hers]:past(pol(angles[hers],14),[0,-3],6.3)})
  s.pill(81.2,86.2,'同圖形在對角',0,'sky').pill(89.8,91.8,'D3 打斷',0,'yellow')
- s.say(81.3,86.2,'照圖形圍王，不開防擊退').say(86.2,88.2,'再往外一步，確認鎖鏈斷開').say(89.8,93.8,'打斷至聖祥光')
+ s.say(81.3,86.2,'照圖形圍王，不開防擊退').say(86.2,88.2,'再往外一步，確認鎖鏈斷開').say(89.8,91.8,'打斷至聖祥光').say(91.8,95,'坦克把王拉回場中，再穿到北側')
  return s
 }
 scenes.finish=(k,v)=>{
@@ -285,7 +292,7 @@ scenes.heel=k=>{
 scenes.staff=(k,v)=>{
  const s=script(crowd([-6,0],Object.fromEntries(teamST.map(i=>[i,[6,0]]))))
  const cw=v?-1:1,opposite=315,behind=135
- thordan(s,{at:O,to:91.8}).aim('王',-1e9,'1')
+ thordan(s,{at:O,to:91.8}).aim('王',-1e9,'1').aim('王',88.7,null)
  s.foe('主',{label:'王',at:pol(opposite,22.4),face:135,color:'#e3a6ff',from:95,to:104}).foe('眼',{at:pol(45,22.4),face:225,color:'#ff5468',from:95,to:104})
  s.hit({t:81.6,kind:'raid',free:true,quiet:true})
  s.hits.pop()
@@ -400,17 +407,18 @@ scenes.finale=(k,v)=>{
  const s=script(crowd([0,-12.6]))
  thordan(s,{at:[0,-19],face:180})
  s.hit({t:156.1,kind:'raid',d:['萬物終結',88]})
- s.fly('王',162,165.4,[0,-5],180)
+ // MT leads him to the middle, so everyone else is behind him.
+ s.aim('王',-1e9,180).aim('王',160.5,'0').aim('王',168,180).chase('王',160.5,165.4)
  const swing=(start,side)=>{
   // His right hand is clockwise of his nose.
   const w=side?-1:1
-  ;[60*w,-60*w,180].forEach((a,n)=>s.hit({t:start+.8+n,from:'王',b:180+a,area:['cone',120,40],lead:n?1.6:3.6,d:n||start>170?null:['奮力一揮',30,'','附加傷害降低三分鐘']}))
+  ;[60*w,-60*w,180].forEach((a,n)=>s.hit({t:start+.8+n,from:'王',b:180+a,off:a,area:['cone',120,40],lead:n?1.6:3.6,d:n||start>170?null:['奮力一揮',30,'','附加傷害降低三分鐘']}))
  }
  const near=(deg)=>plus([0,-5],pol(deg,4.4)),w=v?-1:1
- s.team(161.4,164.4,all,near(0)).team(165.6,167.2,all,near(180+w*128)).team(169.3,170,all,near(180+w*112)).team(171.4,172.6,all,near(0)).team(174.1,175.7,all,near(180-w*128)).team(177.8,178.5,all,near(180-w*112))
+ s.team(161.4,163.5,[0],[0,2.3]).team(163,164.6,all.slice(1),near(0)).team(165.6,167.2,all,near(180+w*128)).team(169.3,170,all,near(180+w*112)).team(171.4,172.6,all,near(0)).team(174.1,175.7,all,near(180-w*128)).team(177.8,178.5,all,near(180-w*112))
  swing(168.4,v);swing(176.9,!v)
  s.pill(165.4,169.2,'先'+(v?'左':'右'),0,'yellow').pill(173.9,177.7,'先'+(v?'右':'左'),0,'yellow')
- s.say(150,156.1,'團減與護盾').say(162,169.2,'站王背後').say(169.2,171.2,'走進第一刀的位置').say(177.7,179.7,'走進第一刀的位置').say(182,188,'狂暴前擊破')
+ s.say(150,156.1,'團減與護盾').say(161,165.4,'MT 帶王往南，其他人站背後').say(165.4,169.2,'站王背後').say(169.2,171.2,'走進第一刀的位置').say(177.7,179.7,'走進第一刀的位置').say(182,188,'狂暴前擊破')
  return s
 }
 // Phase 3. Everyone stacks north of Nidhogg; towers land west, east and south.
@@ -1012,9 +1020,10 @@ scenes.alt=k=>{
  // He appears north of the middle and only comes in once the raid damage is done.
  const s=script(crowd([0,9.6]))
  s.foe('左眼',{label:'眼',at:[10,0],color:'#ff7a5c',to:9}).foe('右眼',{label:'眼',at:[-10,0],color:'#7fb8ff',to:9})
- king(s,0,{from:9.4,at:[0,-12]}).fly('王',18.6,20.4,O)
+ king(s,0,{from:9.4,at:[0,-12]}).aim('王',9.4,180).aim('王',18.4,'0').fly('王',18.6,20.4,O)
  s.hit({t:0,kind:'raid',d:['衝擊波',42,'','之後每跳約 1.4 萬']})
- s.move(18.8,22.6,{0:[0,-9.4],1:pol(52,9.4)})
+ // MT lets him come in, then runs through him to turn him to A.
+ s.move(18.8,22.6,{1:pol(52,9.4)}).move(20.6,23.4,{0:[0,-9.4]})
  s.hit({t:15.8,kind:'raid',d:['異史終結',120,'','無減傷']})
  s.pill(0,9.8,'持續傷害　每跳約 1.4 萬',0,'red').pill(9.8,15.8,'護盾與團減全開',0,'yellow')
  s.say(0,9.8,'補滿，還不要上盾').say(9.8,15.8,'盾和團減全部疊上').say(16,24.8,'回滿，等騎龍神可以選取')
