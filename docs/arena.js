@@ -512,10 +512,18 @@ function seatsOf(s){
   if(ids.length<2)continue
   const worn=i=>{const own=members.filter(r=>r.i===i);return s.marks.filter(m=>m.i===i&&own.some(r=>shared(r,m)>.05)).map(m=>m.icon+(m.label||'')).sort().join()+s.tags.filter(m=>m.i===i&&own.some(r=>shared(r,m)>.05)).map(m=>m.text).join()}
   const whole=ids.length>4||ids.length>2&&new Set(ids.map(worn)).size===1
+  // A tank who is being hit stays out of the count: half over the group's tile,
+  // so everyone sees who holds the boss and the number stays readable.
+  // Where the group carries debuffs, their icons would cover him, so he stays in.
+  const plain=r=>!s.marks.some(m=>typeof m.icon==='number'&&ids.includes(m.i)&&shared(r,m)>.05)
+  const held=r=>whole&&ids.length>2&&plain(r)&&s.hits.some(h=>h.kind==='auto'&&h.ids[0]===r.i&&h.t>=r.from-.3&&h.t<=r.to)
+  const tanks=[...new Set(members.filter(held).map(r=>r.i))]
   for(const r of members){
    const n=ids.indexOf(r.i)
    if(whole)r.fixed=true
-   else r.d=[(n%2?13:-13)*(ids.length===3&&n===2?0:1),ids.length>2?(n>1?13:-13):0]
+   if(held(r))r.d=[tanks.indexOf(r.i)?-25:25,-12]
+   if(whole)continue
+   r.d=[(n%2?13:-13)*(ids.length===3&&n===2?0:1),ids.length>2?(n>1?13:-13):0]
   }
  }
  for(let pass=0;pass<40;pass++)for(const a of rests)for(const b of rests){
