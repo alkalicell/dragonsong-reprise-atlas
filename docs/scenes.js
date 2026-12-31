@@ -499,15 +499,16 @@ scenes.soul=k=>{
  const s=script(all.map(i=>{if(entry)return null;const n=cornerPairs.findIndex(p=>p.includes(i));return cornerPairs[n][0]===i?insideOf(n,6.6):outside(n,10.9)}))
  nidhogg(s)
  corners.forEach((p,n)=>clone(s,'影'+n,p,77,86.5))
- // Nobody carries a tether to a tank. The tied players hold still, and each tank
- // steps into the line and takes it. The clone's line runs along the north side.
+ // Nobody carries a tether to a tank. The tied player runs outwards so the line
+ // is long enough to cut, and each tank steps into it. The clone's line already
+ // spans the north side.
  const along=(a,b,yalms)=>{const d=gapOf(a,b);return [0,1].map(n=>a[n]+(b[n]-a[n])/d*yalms)}
- const start=teamAt(s,77.4),mtAt=along(O,start[5],2.6),stTakes=along(corners[0],start[7],13)
+ const start=teamAt(s,77.4),west=start[5][1]<0,pulled=west?[-14,-.6]:[2,12],mtAt=along(O,pulled,3.8),stTakes=along(corners[0],start[7],13)
  s.link(77.4,78.8,'影0',7,'fire').link(78.8,84,'影0',1,'fire').link(77.4,79.7,'邪',5,'fire').link(79.7,84,'邪',0,'fire')
  s.move(77.6,79.7,{0:mtAt}).move(77.6,78.8,{1:stTakes}).move(78.8,80.9,{1:k===2?plus(mtAt,[3.2,-.6]):insideOf(0,8.2)})
  // The clones aim outwards as long as the other melee player is out of the way.
- s.move(77.6,79.4,{4:[-2,12]})
- s.move(79.8,83,{5:[2,12],2:[-1,14],3:[1,14],6:k===2?[-14,1]:[-14,3],7:[14,0]})
+ s.move(77.5,79.4,{4:[-2,12],5:pulled})
+ s.move(79.8,83,{2:[-1,14],3:[1,14],6:west?[-14,3.4]:k===2?[-14,1]:[-14,3],7:[14,0]})
  lances(s,84,['影1','影2','影3'])
  const both=[0,1]
  s.hit({t:84,kind:'bust',on:0,area:['c',5],ids:k===2?both:[0],ok:k===2?both:[0],lead:4.4,d:['追魂砲',250,'T',k===2?'雙坦重疊，都要無敵':'每名坦克各一發']})
@@ -518,7 +519,7 @@ scenes.soul=k=>{
  s.hit({t:108.5,from:'邪',b:180,area:['cone',90,13],lead:3.4})
  s.move(109.4,112,{0:[0,9.4]})
  s.pill(77.4,84,k===2?'MT、ST 都到王腳下':'MT 王腳下　ST 分身腳下',0,'red')
- s.say(77.4,79.7,'雙坦走過去接線，被連的人別動').say(79.7,84,'躲開武神槍').say(88,105,'普攻五次').say(104.9,108.5,'離開王的南側').say(109.9,120.9,'狂暴前擊破')
+ s.say(77.4,79.7,'被連的人往外拉線，雙坦去切').say(79.7,84,'躲開武神槍').say(88,105,'普攻五次').say(104.9,108.5,'離開王的南側').say(109.9,120.9,'狂暴前擊破')
  return s
 }
 // Phase 4. The blue eye floats west, the red one east.
