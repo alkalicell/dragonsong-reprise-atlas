@@ -193,6 +193,9 @@ function script(start){
  // A foe is on the field from `from` to `to`. Its keys are [go, by, place, face].
  s.foe=(key,o)=>{s.foes[key]={key,label:key,r:0,from:-1e9,to:1e9,color:'#ff7283',...o,keys:[[-1e9,-1e9,o.at||O,o.face??180]]};return s}
  s.fly=(key,go,by,at,face)=>{s.foes[key].keys.push([go,by,at,face]);return s}
+ // From `t` on a foe looks at a player ('0' to '7') or in a fixed direction. A
+ // foe that is aimed ignores the faces of its keys.
+ s.aim=(key,t,who)=>{const aims=s.foes[key].aims??=[];aims.push([t,who]);aims.sort((a,b)=>a[0]-b[0]);return s}
  s.link=(from,to,a,b,style='line')=>{s.links.push({from,to,a,b,style});return s}
  s.mark=(from,to,ids,icon,label)=>{for(const i of list(ids))s.marks.push({from,to,i,icon,label});return s}
  // A name for the job someone has, on the upper-left corner of their tile.
@@ -212,8 +215,45 @@ function placeAt(s,i,t){
  return t>=t1||t1<=t0?p1:between(p0,p1,(t-t0)/(t1-t0))
 }
 const teamAt=(s,t)=>all.map(i=>placeAt(s,i,t))
+// How a boss turns in this game: he looks at whoever he is after, all the time,
+// wherever that player runs. A cast holds him in the direction it began with.
+const turnSpeed=430,turnStep=1/30
+function foeSpot(foe,t){
+ let at=foe.keys[0][2]
+ for(const [go,by,to] of foe.keys){if(go>t)break;if(to)at=between(at,to,by<=go?1:ramp(t,go,by))}
+ return at
+}
+function lookAt(s,foe,t){
+ const who=(foe.aims.findLast(([from])=>from<=t+1e-6)||foe.aims[0])[1]
+ if(typeof who==='number')return who
+ const here=foeSpot(foe,t),there=placeAt(s,+who,t)
+ return gapOf(here,there)<.6?null:bearing(here,there)
+}
+function turnsOf(s,foe){
+ if(foe.turns)return foe.turns
+ // A boss who stays between two mechanics goes on from the way he faced.
+ const was=s.before?.foes[foe.key],stays=was?.aims&&foe.from<=s.start&&was.to>=s.start
+ const [lo,hi]=[stays?s.start:timing[s.id][0][1]-14,timing[s.id].at(-1)[1]+5]
+ const casts=enemyWindows[s.p].filter(([,,,actor])=>actor===foe.key).map(([start,end,,,stop=end])=>[start,stop]),faces=[]
+ let face=stays?faceAt(s.before,was,lo):lookAt(s,foe,Math.max(lo,foe.from))??0
+ for(let t=lo;t<=hi;t+=turnStep){
+  const cast=casts.find(([a,b])=>t>=a&&t<b),goal=stays&&cast?.[0]<lo?null:lookAt(s,foe,cast?cast[0]:Math.max(t,foe.from))
+  if(goal!==null){
+   const left=(goal-face+540)%360-180,most=turnSpeed*turnStep
+   face+=!stays&&t<=foe.from?left:Math.max(-most,Math.min(most,left))
+  }
+  faces.push(face)
+ }
+ return foe.turns={lo,faces}
+}
+function faceAt(s,foe,t){
+ if(!s.ready)return lookAt(s,foe,t)??0
+ const {lo,faces}=turnsOf(s,foe),x=Math.max(0,Math.min(faces.length-1.001,(t-lo)/turnStep)),n=Math.floor(x)
+ return ((faces[n]+(faces[n+1]-faces[n])*(x-n))%360+360)%360
+}
 function foeAt(s,key,t){
  const foe=s.foes[key]
+ if(foe.aims)return {at:foeSpot(foe,t),face:faceAt(s,foe,t)}
  let at=foe.keys[0][2],face=foe.keys[0][3]
  const aim=(f,now,here)=>typeof f==='function'?f(now):typeof f==='string'?bearing(here,placeAt(s,+f,now)):f
  for(const [go,by,to,next] of foe.keys){
@@ -238,6 +278,7 @@ function sceneOf(id,k,v){
   entry=prev&&{team,at,drift:all.map(i=>{const p=px(team[i]),q=drawnAt(last,i,at-.001);return [q[0]-p[0],q[1]-p[1]]})}
   const s=scenes[id](k,v)
   entry=null
+  s.id=id;s.p=sectionOf.get(id).p;s.before=last;s.start=at;s.ready=true
   addAutos(s,id,k,prev?at:-1e9)
   s.hits.sort((a,b)=>a.t-b.t)
   written.set(key,s)
@@ -545,7 +586,7 @@ function drawPose(pic,still=false){
  const {scene:s,now}=pic,hits=drawHits(s,now,still),foes=drawFoes(s,now,still)
  const arts=layer=>s.arts.filter(a=>a.layer===layer&&now>=a.from-1e-6&&now<a.to).map(a=>a.draw(now)).join('')
  return {
-  art:hits.under+'<g clip-path="url(#clip)">'+arts('under')+foes.rings+'</g>'+drawLinks(s,now,pic.P)+foes.tokens+hits.over+arts('over'),
+  art:hits.under+'<g clip-path="url(#clip)">'+arts('under')+foes.rings+'</g>'+foes.tokens+drawLinks(s,now,pic.P)+hits.over+arts('over'),
   team:drawParty(pic,still)+(still?'':drawCasts(pic.mechanic,s,now,pic.v))
  }
 }

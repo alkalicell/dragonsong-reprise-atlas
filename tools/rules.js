@@ -22,10 +22,16 @@ for(const it of data.filter(({id})=>scenes[id]&&(!only||only.includes(id)))){
    if(h.kind==='auto'){
     const foe=s.foes[h.from],far=gapOf(foeAt(s,h.from,h.t).at,placeAt(s,h.ids[0],h.t))
     if(h.t<foe.from||h.t>=foe.to)tell(h.t,h.d[0]+' without its foe')
+    else if(foe.aims&&far>1.5&&angleGap(foeAt(s,h.from,h.t).face,bearing(foeAt(s,h.from,h.t).at,placeAt(s,h.ids[0],h.t)))>30)tell(h.t,h.d[0]+' while he looks away from '+roles[h.ids[0]])
     else if(it.p!==4&&far>(it.p===6?dragonReach:foe.r+3.6))tell(h.t,h.d[0]+' reaches '+roles[h.ids[0]]+' from '+far.toFixed(1))
     continue
    }
    if(h.t<begin-1||h.t>end+1)tell(h.t,'hit outside the walkthrough')
+   // A swing goes where the boss looks.
+   if(typeof h.from==='string'&&s.foes[h.from].aims&&(typeof h.b==='number'||h.kind==='bust'&&h.toward!==undefined)&&['cone','rect'].includes(h.area?.[0])){
+    const {face}=foeAt(s,h.from,h.t),aim=landings(s,h,h.t)[0].b
+    if(angleGap(face,aim)>12)tell(h.t,(h.d?.[0]||h.kind)+' goes to '+aim.toFixed(0)+' while he looks to '+face.toFixed(0))
+   }
    if(!h.area||h.kind==='near'||h.free)continue
    const P=teamAt(s,h.t),spots=landings(s,h,h.t),label=(h.d?.[0]||h.kind)
    const inside=({o,b})=>all.filter(i=>!isDown(s,i,h.t-.01)&&inArea(h.area,o,b,P[i]))
