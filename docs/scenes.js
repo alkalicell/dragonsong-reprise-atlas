@@ -1,6 +1,7 @@
 // Phase 1. The two knights and Charibert.
 const at8=(...p)=>p
 const crowd=(p,except={})=>all.map(i=>except[i]||p)
+const asLeft=crowd(stay)
 // Which corner of a square room a ray from the middle reaches.
 const toWall=(p,half=22)=>{const m=Math.max(Math.abs(p[0]),Math.abs(p[1]));return [p[0]*half/m,p[1]*half/m]}
 const vaultMark=(k,name)=>{const [x,z]=markSets.vault[k][markNames.indexOf(name)];return [x-100,z-100]}
@@ -18,10 +19,12 @@ const knights=(s,places={})=>{
 }
 scenes.open=k=>{
  const tied=k?0:1,other=1-tied
- const s=script(crowd([0,10.5],{0:[-1.5,-8],1:[1.5,-8]}))
- knights(s,{'騎':{at:[-5,-3]},'戰':{at:[5,-3]}})
- s.fly('騎',4,6.5,[0,-2.5],0).fly('戰',4,6.5,[0,.5],0)
- s.move(3,8,at8(tied?[-1.5,-6.5]:[1.5,-6.5],tied?[1.5,-6.5]:[-1.5,-6.5],...seq(6).map(()=>[0,4.6])))
+ // Everyone waits south of the middle. The knights start on the north side and
+ // walk in, and the tanks run past them to turn them north.
+ const s=script(crowd([0,8],{0:[-2.5,5],1:[2.5,5]}))
+ knights(s,{'騎':{at:[-8,-17]},'戰':{at:[8,-17]}})
+ s.fly('騎',1.1,4.4,[0,-2.5],0).fly('戰',1.1,4.4,[0,.5],0)
+ s.move(2.4,5,{0:[tied?-1.5:1.5,-6.5],1:[tied?1.5:-1.5,-6.5]}).team(3.4,5,all.slice(2),[0,4.6])
  s.hit({t:10,kind:'raid',d:['至聖',46]})
  s.move(18.6,21,{[tied]:[0,-4.8],[other]:[0,4.6]})
  s.link(17.6,22.9,'騎',tied,'line')
@@ -93,7 +96,7 @@ const symbolOf=['×','□','×','△','○','○','△','□']
 const symbolAngles=k=>{const a=[0,45,180,k===2?135:315,270,90,k===2?315:135,225];return a}
 scenes.symbols=k=>{
  const s=script(crowd([-5,-7]))
- s.foe('戰',{r:4,at:[-3,-4],color:'#ff8a5c'}).foe('騎',{r:4,at:[-1,-11],face:200,color:'#9fc0ff'})
+ s.foe('戰',{r:4,at:O,face:315,color:'#ff8a5c'}).foe('騎',{r:4,at:[-1,-12.5],face:200,color:'#9fc0ff'})
  s.fly('戰',77.6,79.4,O,0).fly('騎',87,89,[0,-7],0)
  showTears(s,k,50)
  const angles=symbolAngles(k)
@@ -163,10 +166,12 @@ const places=(ids,spots)=>Object.fromEntries(ids.map((i,n)=>[i,spots[n]]))
 const thordan=(s,o={})=>s.foe('王',{r:5,color:'#e3a6ff',...o})
 const mightHits=(s,times,who,face)=>times.forEach((t,n)=>s.hit({t,kind:'bust',from:'王',b:face,area:['cone',60,40],lead:n?1.4:2,ok:[who],ids:[who],d:n?null:['阿斯卡隆之威',62,'T','每刀，共三刀']}))
 scenes.mercy=k=>{
- const s=script(crowd([0,10],{0:[0,-6.2]}))
- thordan(s,{at:O,face:0})
+ // The pull: all eight come from the south and MT runs past him to turn him.
+ const s=script(crowd([0,12],{0:[0,10]}))
+ thordan(s,{at:O,face:180})
  const pack=all.slice(1)
- s.team(.1,2.4,pack,[0,4.6])
+ s.team(-5.4,-2.4,[0],[0,-6.2]).fly('王',-3.2,-2.2,O,0)
+ s.team(-3.4,-1,pack,[0,4.6])
  s.hit({t:4.6,from:'王',toward:all,lock:3,lead:2.2,area:['cone',30,50],d:['阿斯卡隆之仁・隱秘',99,'','即死級扇形']})
  s.move(3.05,4.4,{...Object.fromEntries(pack.map(i=>[i,[-4.6,3]])),0:[-4.4,-4.6]})
  s.fly('王',4.7,5.2,O,315)
@@ -255,7 +260,7 @@ scenes.heel=k=>{
 scenes.staff=(k,v)=>{
  const s=script(crowd([-6,0],Object.fromEntries(teamST.map(i=>[i,[6,0]]))))
  const cw=v?-1:1,opposite=315,behind=135
- thordan(s,{at:[0,-4],face:0,to:91.8})
+ thordan(s,{at:O,face:0,to:91.8})
  s.foe('主',{label:'王',at:pol(opposite,22.4),face:135,color:'#e3a6ff',from:95,to:104}).foe('眼',{at:pol(45,22.4),face:225,color:'#ff5468',from:95,to:104})
  s.hit({t:81.6,kind:'raid',free:true,quiet:true})
  s.hits.pop()
@@ -299,11 +304,11 @@ scenes.comet=(k,v)=>{
  const trade=(a,b,whole)=>{const x=sectors[a],y=sectors[b];if(whole){sectors[a]=y;sectors[b]=x}else{const t=x[0];x[0]=y[0];y[0]=t}}
  if(!v)trade(0,3,k===1)
  else if(k!==1){trade(0,3);trade(1,2)}
- const s=script(crowd(O)),spot=n=>pol(90*n,10)
+ const s=script(asLeft),spot=n=>pol(90*n,10)
  const line=pairs=>Object.fromEntries(pairs.flatMap((ids,n)=>ids.map((i,j)=>[i,pol(90*n,j?(n<2?7.6:12.4):10)])))
  thordan(s,{at:O,face:180,from:109.2,to:113})
  s.foe('主',{label:'王',at:[0,-22.6],face:180,color:'#e3a6ff',from:113})
- s.move(109.2,112.6,line(base)).move(114.6,118.6,line(sectors))
+ s.move(109.2,114.4,line(base)).move(114.6,118.6,line(sectors))
  s.mark(113.5,134.2,comets,562)
  s.foe('法',{at:[4,0],color:'#ffb27a',from:113,to:124}).foe('戰',{at:O,color:'#ff8a5c',from:120.5,to:135.5,r:4})
  s.hit({t:119.8,at:[45,135,225,315].map(a=>pol(a,12)),area:['c',7],lead:4,stay:12.5,grace:.4,stain:'#ff6a3a',d:['蒼天火刑',99,'','火圈留在原地']})
@@ -367,9 +372,8 @@ scenes.comet=(k,v)=>{
  return s
 }
 scenes.finale=(k,v)=>{
- const s=script(all.map(i=>pol(45*i,18)).map(([x,y])=>[x*.9,y*.9]))
- thordan(s,{at:[0,-13],face:180})
- s.team(143,146.5,all,[0,-7])
+ const s=script(crowd([0,-12.6]))
+ thordan(s,{at:[0,-19],face:180})
  s.hit({t:156.1,kind:'raid',d:['萬物終結',88]})
  s.fly('王',162,165.4,[0,-5],180)
  const swing=(start,side)=>{
@@ -396,16 +400,22 @@ const lances=(s,t,keys,first)=>keys.forEach((key,n)=>{
 scenes.dive=(k,v)=>{
  const ones=[4,5,2],twos=[0,1],threes=[6,7,3],spots=[[-7,0],[7,0],[0,7]],high=[[-7,-9],[7,-9]]
  const north=[0,-9],inner=[0,-5.4],out=n=>spots[n].map(x=>x/7*9.6),deep=n=>spots[n].map(x=>x/7*5),beyond=n=>spots[n].map(x=>x/7*11.4)
- const s=script(crowd([0,-5.4]))
- nidhogg(s,{from:0})
+ const s=script(crowd(O,{0:[0,-5.4]}))
+ nidhogg(s,{from:0,face:180})
+ s.fly('邪',4,5,O,0)
  s.hit({t:2.3,kind:'raid',d:['滅絕之詩',95]})
  s.move(2.5,5,crowd([0,8.6],{0:[0,-9.4]}))
  // Numbers come up, then the arrows.
  const wait=k===2?spots.map(p=>plus(p,[0,2])):[[-3,-9],[3,-9],[0,-9]].map(p=>k===1?plus(p,[0,4]):plus(p,[0,.6]))
  s.move(16.2,20.6,{...places(ones,spots),...places(twos,high),...places(threes,wait)})
- ;[[ones,3004],[twos,3005],[threes,3006]].forEach(([ids,icon])=>s.mark(15.6,22.6,ids,icon))
  const west=k===2?2756:2757,east=k===2?2757:2756
  const ends=[30.4,40.3,51.3]
+ // A number stays until its owner has jumped. The tags name everyone's tower:
+ // the side they stand on, which is also the side they soak on.
+ ;[[ones,3004,'西東南'],[twos,3005,'西東'],[threes,3006,'西東南']].forEach(([ids,icon,sides],n)=>{
+  s.mark(15.6,ends[n],ids,icon)
+  ids.forEach((i,j)=>s.tag(15.6,65.2,i,sides[j]+(n+1)))
+ })
  ;[ones,threes].forEach((ids,n)=>[west,east,2755].forEach((icon,j)=>s.mark(20.6,ends[n?2:0],ids[j],icon)))
  s.mark(20.6,ends[1],twos,2755)
  const jump=(t,ids,at)=>{
@@ -484,7 +494,7 @@ scenes.soul=k=>{
  s.link(77.4,84,'影0',7,'fire').link(77.4,79.2,'邪',5,'fire')
  s.links[0].to=k===2?80.4:79.4
  s.link(s.links[0].to,84,'影0',1,'fire').link(79.2,84,'邪',0,'fire')
- s.move(77.5,79.2,{0:[0,-1.4],5:[4.5,4.5],4:[-4.5,4.5]}).move(77.5,80.2,{1:under})
+ s.move(77.5,79.2,{0:[0,-1.4],4:[-4.5,4.5]}).move(77.5,80,{5:[4.5,4.5]}).move(77.5,80.2,{1:under})
  s.move(79.7,83,{4:[-2,12],5:[2,12],2:[-1,14],3:[1,14],6:k===2?[-14,1]:[-14,3],7:[14,0]})
  lances(s,84,['影1','影2','影3'])
  const both=[0,1]
@@ -519,10 +529,9 @@ const orb=(s,at,from,pop,steps,color)=>s.art(from,pop,now=>{
  return g(px(at),circle(O,r+3+Math.sin(now*4),color,1.4,'none',.5)+circle(O,r,'#fff6d6',1.6,color,.92)+circle([-r*.3,-r*.35],r*.26,'none',0,'#ffffff',.75))
 },'over')
 scenes.eyes=k=>{
- const s=script(crowd([0,12]))
+ const s=script(crowd([0,10]))
  eyes(s)
  s.foe('爪',{at:O,color:'#ff9b6b',from:2.9}).foe('友',{at:[-3.2,1.4],color:'#7fd6ff',from:0,to:6}).foe('冰',{at:[3.2,1.4],color:'#c9efff',from:0,to:6})
- s.move(.1,2.4,crowd([0,8]))
  s.link(1,3,'友',3,'white').link(1,3,'冰',4,'white')
  s.hit({t:10.2,kind:'raid',d:['苦悶怒嚎',58,'','之後流血 6 秒']})
  const col=k===2?{4:-6,0:-2,2:2,5:6,7:-6,1:-2,3:2,6:6}:{0:-6,4:-2,5:2,2:6,1:-6,6:-2,7:2,3:6}
@@ -551,9 +560,8 @@ scenes.eyes=k=>{
 scenes.mirage=k=>{
  const hub=[-10.3,0],at=[[-16,-5.8],[-4.6,-5.8],[-4.6,5.8],[-16,5.8]]
  const outer=k===0?[0,1,3,2]:k===1?[0,1,2,3]:[4,7,6,5],inner=all.filter(i=>!outer.includes(i))
- const s=script(all.map(i=>outer.includes(i)?plus(at[outer.indexOf(i)],[-1,0]):[-15,0]))
+ const s=script(all.map(i=>outer.includes(i)?at[outer.indexOf(i)]:hub))
  eyes(s)
- s.move(37,40,{...places(outer,at),...Object.fromEntries(inner.map(i=>[i,hub]))})
  const hits=[45.5,50.6,55.7,60.8],targets=[[0,2],[1,3],[0,1],[2,3]]
  // Who goes to which corner after each dive.
  const seat=outer.slice(),trades=[]
@@ -705,14 +713,14 @@ scenes.death=(k,v)=>{
 scenes.meteors=k=>{
  const lb=k===1?180:0,spots=seq(8).map(n=>45*n),left=k===1?315:225,right=k===1?45:135
  const team=[[0,lb+180,11],[1,lb+180,12.6],[4,270,10.6],[5,90,10.6],[6,right,11],[2,left,11],[3,right,12.6],[7,lb,3]]
- const s=script(all.map(i=>pol(team.find(([n])=>n===i)[1],18)))
+ const s=script(asLeft)
  spots.forEach(a=>{
   // The limit break covers three circles, the rest fall one after another.
   const near=angleGap(a,lb)<=45,order=[90,270,right,left,lb+180].map(x=>x%360)
   s.foe('隕'+a,{label:'隕',at:pol(a,15),color:'#ff9a3d',from:123.8,to:near?129.5:131+1.6*order.indexOf(a)})
  })
  const mage=7
- s.move(124,126.6,Object.fromEntries(team.map(([i,a,r])=>[i,pol(a,r)])))
+ s.move(124,131,Object.fromEntries(team.map(([i,a,r])=>[i,pol(a,r)])))
  s.move(131,133.4,{4:pol(left,10),5:pol(right,10)}).move(134.6,137.4,{4:pol(lb+180,11),5:pol(lb+180,11),6:pol(lb+180,10),2:pol(lb+180,9)})
  s.art(127.2,129.5,now=>g(px(pol(lb,15)),circle(O,8*unit*Math.min(1,(now-127.2)/1.2),'#ffd27a',3,'#ff8a3c',.4)))
  s.hit({t:139.4,kind:'raid',quiet:true,lead:0});s.hits.pop()
@@ -809,7 +817,7 @@ scenes.wings1=(k,v)=>{
  return s
 }
 scenes.wroth=(k,v)=>{
- const s=script(all.map(i=>i===7?[-.7,0]:i===0?[.7,0]:i===1?[8,-3]:[0,9.2])),vow=vowPath(k)
+ const s=script(asLeft),vow=vowPath(k)
  dragons(s,{},{to:83.3})
  s.foe('聖外',{...hraeStyle,r:0,at:[11,-23],face:180,from:84.6,to:93.8,nose:true}).foe('聖2',{...hraeStyle,at:hraeAt,face:270,from:99.1})
  const violet=[0,5,6,2],white=[1,7],plain=[4,3]
@@ -847,7 +855,7 @@ scenes.wroth=(k,v)=>{
  return s
 }
 scenes.wings2=(k,v)=>{
- const s=script(all.map(i=>i===0?[-.7,0]:i===1?[.7,0]:teamMT.includes(i)?[0,-9]:[0,9])),vow=vowPath(k)
+ const s=script(asLeft),vow=vowPath(k)
  dragons(s)
  vowPill(s,111.8,145.1,vow[2],vow[3])
  s.move(112.2,115.6,teamSpots([0,-6],[0,6]))
@@ -868,7 +876,7 @@ const breathSpots=k=>k===2?{4:[-13.4,-11.4],5:[-8.4,-17.9],2:[0,-19.2],3:[8.4,-1
  Object.fromEntries([[2,[0,-19.3]],[k?6:7,[8.4,-17.8]],[k?4:5,[4,-8.8]],[k?5:4,[-4,8.8]],[k?7:6,[-8.4,17.8]],[3,[0,19.3]]])
 const chilled=k=>k===2?[4,5,2]:k===1?[3,6,5]:[3,7,4]
 scenes.breath2=(k,v)=>{
- const vow=vowPath(k),s=script(all.map(i=>i===1?[-.7,0]:i===vow[3]?[.7,0]:[0,9]))
+ const vow=vowPath(k),s=script(asLeft)
  dragons(s)
  vowPill(s,145.8,161.2,vow[3],vow[4])
  const ice=chilled(k),fire=all.slice(2).filter(i=>!ice.includes(i))
@@ -970,11 +978,13 @@ function gigaflare(s,k,t,fire,first,clock){
  s.pill(t-5,t+8,clock?'順時針爆炸':'逆時針爆炸',0,'red').say(t-7,t,'去 1 號的正對面').say(t+.1,t+4,'去 2 號的對面').say(t+4.1,t+8,'去 3 號的對面')
 }
 scenes.alt=k=>{
- const s=script(crowd([0,-18]))
- s.foe('左眼',{label:'眼',at:[-7,-4],color:'#ff7a5c',to:9}).foe('右眼',{label:'眼',at:[7,-4],color:'#7fb8ff',to:9})
- king(s,{from:9.4,label:'王'})
+ // He appears north of the middle and only comes in once the raid damage is done.
+ const s=script(crowd([0,9.6]))
+ s.foe('左眼',{label:'眼',at:[10,0],color:'#ff7a5c',to:9}).foe('右眼',{label:'眼',at:[-10,0],color:'#7fb8ff',to:9})
+ king(s,{from:9.4,label:'王',at:[0,-12],face:180})
+ s.fly('王',18.6,20.4,O,180).fly('王',22.6,23.6,O,0)
  s.hit({t:0,kind:'raid',d:['衝擊波',42,'','之後每跳約 1.4 萬']})
- s.move(1,7,crowd([0,9.6],{0:[0,-9.4],1:pol(52,9.4)}))
+ s.move(18.8,22.6,{0:[0,-9.4],1:pol(52,9.4)})
  s.hit({t:15.8,kind:'raid',d:['異史終結',120,'','無減傷']})
  s.pill(0,9.8,'持續傷害　每跳約 1.4 萬',0,'red').pill(9.8,15.8,'護盾與團減全開',0,'yellow')
  s.say(0,9.8,'補滿，還不要上盾').say(9.8,15.8,'盾和團減全部疊上').say(16,24.8,'回滿，等騎龍神可以選取')

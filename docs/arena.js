@@ -164,8 +164,17 @@ const angleGap=(a,b)=>Math.abs((a-b+540)%360-180)
 const list=x=>x===undefined?[]:Array.isArray(x)?x:[x]
 const isDown=(s,i,now)=>s.fallen.some(([t,ids])=>now>=t-1e-6&&ids.includes(i))
 const scenes={},written=new Map()
+// Within a phase a script picks everyone up where the last one left them, and
+// they set off at once for their first place. A script that opens with `stay`
+// leaves them there until its own first move.
+const stay=null
+let entry=null
 function script(start){
- const s={segments:all.map(i=>[{t0:-1e9,p0:start[i],t1:-1e9,p1:start[i]}]),hits:[],foes:{},links:[],marks:[],says:[],pills:[],arts:[],fallen:[]}
+ const s={segments:all.map(i=>{
+   const from=entry?.team[i]??start[i],list=[{t0:-1e9,p0:from,t1:-1e9,p1:from}]
+   if(entry&&start[i])list.push({t0:entry.at,p0:from,t1:entry.at+Math.max(.3,gapOf(from,start[i])/runSpeed),p1:start[i],walk:true})
+   return list
+  }),drift:entry?.drift,hits:[],foes:{},links:[],marks:[],tags:[],says:[],pills:[],arts:[],fallen:[]}
  // A move sets off at `go` and is due at `by`. Everyone runs at normal speed,
  // or a little faster if the time is short. A push is an even slide.
  s.move=(go,by,to,push=false)=>{
@@ -186,6 +195,8 @@ function script(start){
  s.fly=(key,go,by,at,face)=>{s.foes[key].keys.push([go,by,at,face]);return s}
  s.link=(from,to,a,b,style='line')=>{s.links.push({from,to,a,b,style});return s}
  s.mark=(from,to,ids,icon,label)=>{for(const i of list(ids))s.marks.push({from,to,i,icon,label});return s}
+ // A name for the job someone has, on the upper-left corner of their tile.
+ s.tag=(from,to,i,text)=>{s.tags.push({from,to,i,text});return s}
  // From `t` on these players are out of the fight.
  s.down=(t,ids)=>{s.fallen.push([t,list(ids)]);return s}
  s.say=(from,to,text)=>{s.says.push([from,to,text]);return s}
@@ -214,10 +225,19 @@ function foeAt(s,key,t){
  }
  return {at,face:aim(face,t,at)}
 }
+// Which variant a mechanic is shown in. The site puts the viewer's choice here.
+let shownVariant=()=>0
+const mechanicBefore=id=>{const n=data.findIndex(it=>it.id===id);return n&&data[n-1].p===data[n].p?data[n-1]:null}
 function sceneOf(id,k,v){
- const key=id+'/'+k+'/'+v
+ const chain=[]
+ for(let it=mechanicBefore(id);it;it=mechanicBefore(it.id))chain.push(shownVariant(it))
+ const key=id+'/'+k+'/'+v+'/'+chain.join('')
  if(!written.has(key)){
+  const prev=mechanicBefore(id),at=prev&&timing[prev.id].at(-1)[1]
+  const last=prev&&sceneOf(prev.id,k,shownVariant(prev)),team=prev&&teamAt(last,at-.001)
+  entry=prev&&{team,at,drift:all.map(i=>{const p=px(team[i]),q=drawnAt(last,i,at-.001);return [q[0]-p[0],q[1]-p[1]]})}
   const s=scenes[id](k,v)
+  entry=null
   s.hits.sort((a,b)=>a.t-b.t)
   written.set(key,s)
  }
@@ -381,6 +401,15 @@ const headSigns={
  fire:now=>'<g>'+circle(O,10.5,'#2c0a04',1.6,'#ff6a3a')+'<path d="M0 -8C5 -3 5.5 1 4.6 3.4C3.6 6 -3.6 6 -4.6 3.4C-5.2 1 -3 0 -2.6 -2.4C-1 -1.6 -.4 -4 0 -8Z" fill="#ffb27a"/></g>',
 }
 function marksAt(s,i,now){return s.marks.filter(m=>m.i===i&&now>=m.from-1e-6&&now<m.to)}
+const tagColor={1:'#ffd84d',2:'#5ce8ff',3:'#ff9ad5'}
+const tagsAt=(s,ids,now)=>s.tags.filter(m=>ids.includes(m.i)&&now>=m.from-1e-6&&now<m.to)
+// One tag sits on the corner. Those of a shared tile stand in two columns beside it.
+function drawTags(tags,shared=false){
+ return tags.map(({i,text},n)=>{
+  const c=tagColor[text.at(-1)]||'#fff',at=shared?[-34-30*Math.floor(n/3),-17+17*(n%3)]:[-20,-19]
+  return g(at,'<g data-tag="'+i+'"><rect x="-14" y="-8" width="28" height="16" rx="4.5" fill="#0a1220" stroke="'+c+'" stroke-width="1.6"/>'+txt([0,0],text,c,12)+'</g>')
+ }).join('')
+}
 function drawMarks(s,i,now){
  const own=marksAt(s,i,now)
  if(!own.length)return ''
@@ -408,7 +437,7 @@ function seatsOf(s){
  for(const top of rests.filter(r=>root(r)===r)){
   const members=rests.filter(r=>root(r)===top),ids=[...new Set(members.map(r=>r.i))].sort((a,b)=>a-b)
   if(ids.length<2)continue
-  const worn=i=>{const own=members.filter(r=>r.i===i);return s.marks.filter(m=>m.i===i&&own.some(r=>shared(r,m)>.05)).map(m=>m.icon+(m.label||'')).sort().join()}
+  const worn=i=>{const own=members.filter(r=>r.i===i);return s.marks.filter(m=>m.i===i&&own.some(r=>shared(r,m)>.05)).map(m=>m.icon+(m.label||'')).sort().join()+s.tags.filter(m=>m.i===i&&own.some(r=>shared(r,m)>.05)).map(m=>m.text).join()}
   const whole=ids.length>4||ids.length>2&&new Set(ids.map(worn)).size===1
   for(const r of members){
    const n=ids.indexOf(r.i)
@@ -436,8 +465,9 @@ function seatsOf(s){
  for(const i of all){
   let before=null
   for(const seg of s.segments[i]){
-   const d0=before?driftAt(before,seg.t0):[0,0]
-   before={...seg,d0,d1:atRest.get(seg)||d0}
+   // Nobody's tile moves at the join: it keeps the offset of the last picture.
+   const d0=before?driftAt(before,seg.t0):s.drift?.[i]||[0,0]
+   before={...seg,d0,d1:!before&&s.drift?d0:atRest.get(seg)||d0}
    seats.set(seg,before)
   }
  }
@@ -469,7 +499,7 @@ function groupTile(ids,p){
 }
 function drawParty(pic,still){
  const {scene:s,now,P:Q}=pic,{tiles,free}=tilesOf(Q)
- let out='',labels=''
+ let out='',labels='',names=''
  for(const ids of tiles){
   const p=pic.P[ids[0]]
   out+=groupTile(ids,p)
@@ -477,15 +507,19 @@ function drawParty(pic,still){
   const seen=[]
   for(const i of ids)for(const m of marksAt(s,i,now))if(!seen.some(x=>x.icon===m.icon))seen.push(m)
   const icons=seen.filter(m=>typeof m.icon==='number').slice(0,3).map(m=>statusTile(m.icon)),sign=seen.find(m=>typeof m.icon!=='number'&&headSigns[m.icon])
+  const tags=tagsAt(s,ids,now)
+  if(tags.length)names+=g(p,drawTags(tags,true))
   if(icons.length||sign)labels+=g(p,statusRow(icons)+(sign?headMark(headSigns[sign.icon](now)):''))
  }
  const weight=i=>(marksAt(s,i,now).length?1:0)+(i===follow?4:0)
  for(const i of [...free].sort((a,b)=>weight(a)-weight(b))){
   const opacity=isDown(s,i,now)?.3:still||follow<0||follow===i?1:.62
   out+='<g data-player="'+i+'" opacity="'+opacity+'">'+player(i,Q[i])+'</g>'
-  const marks=drawMarks(s,i,now)
+  const marks=drawMarks(s,i,now),tags=tagsAt(s,[i],now)
+  if(tags.length)names+='<g opacity="'+opacity+'">'+g(Q[i],drawTags(tags))+'</g>'
   if(marks)labels+='<g data-mark-for="'+i+'" opacity="'+opacity+'"><title>'+roles[i]+'</title>'+g(Q[i],marks)+'</g>'
  }
+ labels+=names
  if(still)return out+labels
  let flash='',sparks=''
  for(const h of s.hits){

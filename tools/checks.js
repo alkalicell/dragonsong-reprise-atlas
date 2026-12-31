@@ -31,6 +31,31 @@ for(const it of data){
   }
  }
 }
+// Within a phase nobody jumps: every mechanic starts where the last one ended,
+// whichever variants the viewer picked, and every hit still finds the same people.
+{
+ const pick={},branches=it=>[...(it.variants||[0]).keys()]
+ shownVariant=it=>pick[it.id]||0
+ for(const b of data){
+  const a=mechanicBefore(b.id)
+  if(!a)continue
+  const end=timing[a.id].at(-1)[1]
+  for(const k of [0,1,2])for(const w of branches(b)){
+   let usual
+   for(const v of branches(a)){
+    pick[a.id]=v
+    const last=sceneOf(a.id,k,v),s=sceneOf(b.id,k,w),name=a.id+' to '+b.id+' '+guides[k]+' '+v+w+': '
+    drawnTeam(last,end-.001).forEach((p,i)=>{if(spanOf(p,drawnAt(s,i,end))>2)fail(name+roles[i]+' jumps')})
+    s.segments.forEach((list,i)=>list.forEach(({t0,p0,t1,p1,push})=>{if(!push&&gapOf(p0,p1)>.4&&gapOf(p0,p1)/(t1-t0)>runSpeed*1.3+.05)fail(name+roles[i]+' runs too fast at '+t0)}))
+    const got=s.hits.filter(h=>h.area&&!h.free&&h.kind!=='near').map(h=>h.t+' '+(h.d?.[0]||h.kind)+' '+struck(s,h)).join('|')
+    usual??=got
+    if(got!==usual)fail(name+'a hit finds other people')
+   }
+   delete pick[a.id]
+  }
+ }
+ shownVariant=()=>0
+}
 for(const list of Object.values(phaseStates).flat())if(!statuses[list])fail('unknown status '+list)
 for(const id of Object.keys(statuses))if(!fs.existsSync('docs/'+statusSrc(+id)))fail('missing status picture '+id)
 if(problems.length){console.log([...new Set(problems)].join('\n'));console.log(problems.length+' problems');process.exitCode=1}

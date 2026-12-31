@@ -13,7 +13,7 @@ for(const it of data.filter(({id})=>scenes[id]&&(!only||only.includes(id)))){
    const far=gapOf(p0,p1),pace=far/Math.max(.001,t1-t0)
    if(!push&&far>.4&&pace>sprint)tell(t0,roles[i]+' runs '+far.toFixed(1)+' in '+(t1-t0).toFixed(1)+'s')
    const next=list[n+1]
-   if(next&&next.t0<t1-.35&&!push&&gapOf(placeAt(s,i,next.t0),p1)>1.2)tell(t1,roles[i]+' is called away before arriving')
+   if(next&&next.t0<t1-.35&&!push&&!list[n].walk&&gapOf(placeAt(s,i,next.t0),p1)>1.2)tell(t1,roles[i]+' is called away before arriving')
    if((round?Math.hypot(...p1):Math.max(...p1.map(Math.abs)))>reach-.2)tell(t1,roles[i]+' leaves the floor')
   }))
   for(const h of s.hits){

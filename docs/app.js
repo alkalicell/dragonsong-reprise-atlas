@@ -613,6 +613,7 @@ for(const id of (init.get('cases')||'').split('.')){
 if(!validVariant(item,init.get('v'))&&item.variants)variant=branches.get(item.id)??variant
 function preserveBranch(){setVariant(item.id,variant)}
 const branch=it=>branches.get(it.id)??0
+shownVariant=branch
 const section=()=>part.block
 // Callers keep the pattern of the walkthrough they leave, and set the time.
 function enter(next){part=next;item=next.it;variant=branch(item)}
@@ -733,6 +734,8 @@ let bridgeNote='準備就位'
 function bridgePicture(){
  const prev=precedingItem(),now=timing[item.id][0][1]+t,gone=t+prepTime[item.id]
  const scene=sceneOf(item.id,method,variant),goal=drawnTeam(scene,now)
+ // Within a phase the script itself holds the walk from the last mechanic.
+ if(prev.p===item.p)return {mechanic:item.id,step:0,k:method,v:variant,now,scene,P:goal}
  const from=drawnTeam(sceneOf(prev.id,method,branch(prev)),timing[prev.id].at(-1)[1]-.001)
  const P=goal.map((q,i)=>{const far=spanOf(from[i],q)/unit;return far<.01?q:between(from[i],q,Math.min(1,gone/Math.min(prepTime[item.id],Math.max(.3,far/runSpeed))))})
  return {mechanic:item.id,step:0,k:method,v:variant,now,scene,P}
@@ -846,7 +849,7 @@ function helpBody(){
  <p>「預設攻略」會儲存在此瀏覽器，開新機制時自動套用。分享連結優先顯示指定攻略。</p><p>「自動連播」有兩種播法。「以當下進度往下播放」會接著目前的進度播到後面的機制，「P1-P7完整播放」從頭播放全戰，可切換攻略或跳到指定階段。選「關閉自動連播」會保留當前進度，播完本機制就停止。拖曳時間軸或點選階段會停在選定位置。點時間旁的判定名稱，可從清單直接跳到各次判定。點名、方向和塔位是範例，距離與時間以遊戲內判定為準。比較表按實際站位合併相同的示例，點選小圖可在主圖檢視。</p>
  <h3>機制標記</h3><div class="symbolNotes">${[['stack','分攤','朝內的金色箭頭。與同組隊員集合。'],['knock','擊退','箭頭從擊退來源向外。'],['area-prox','距離衰減','紅環從爆心擴散，僅表示命中瞬間。離中心越遠傷害越低。']].map(([key,name,hint])=>'<div><svg viewBox="-50 -50 100 100" aria-hidden="true">'+ffSign(key,O,92)+'</svg><div><b>'+name+'</b><small>'+hint+'</small></div></div>').join('')}</div><p>戰術圖右上角列出本步的點名與主要狀態，點選可核對編號與圖示。未列出所有同時存在的增減益。</p>
  <h3>玩家狀態表</h3>${statusTabs(item.p)}
- <h3>戰術圖例</h3><p>圓形代號是敵人，有缺口的外圈是目標圈，缺口為背面，正前方有三角記號。A 北、B 東、C 南、D 西。數字點的位置三套攻略不同，切換攻略會跟著換，點頁尾的「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。</p>
+ <h3>戰術圖例</h3><p>圓形代號是敵人，有缺口的外圈是目標圈，缺口為背面，正前方有三角記號。A 北、B 東、C 南、D 西。P3 麻將時左上角的「西1」是一號、負責西側的塔，其他依此類推。數字點的位置三套攻略不同，切換攻略會跟著換，點頁尾的「地標」可檢查空場圖。需要轉向時，示例會標出新的參照方向。</p>
  <p>預設以 1.5× 自動播放。點倍率後拖曳滑桿，1× 為實戰速度。時間軸採用遊戲內的秒數。</p><p>色帶代表作用範圍，金環是塔。五人以上重疊時合併成一格，寫出人數。出局或犧牲的隊員變淡。</p>
  <h3>隊伍用語</h3><p>散開就是各自離開，分攤則要一起承傷。踩塔是在圈裡等它結算。引導是站到指定位置讓攻擊朝你打。死刑是坦克重擊。無職是沒有被點名的人。</p><p>${groups[1]}。</p>`
 }

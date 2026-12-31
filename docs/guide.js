@@ -470,13 +470,13 @@ add(7,'round3','第三輪與無盡頓悟劍','百京火光劍 · 死亡輪迴劍
 // Skill clocks reset at phase boundaries. Each list holds the second at which
 // every step starts, then the second the last one ends.
 const clocks={
- open:[2,14,25.8,31],
+ open:[0,14,25.8,31],
  slash:[33,45.6,52.7,57],
  dash:[57,61.2,67,70.8,77],
  symbols:[77.4,85.4,87.2,89.2,95],
  finish:[96,105,114,125],
  wings:[132,148.3,153.4,158.3,163.3,171],
- mercy:[0,5,11,14],
+ mercy:[-6,5,11,14],
  lance:[16.4,33.3,40,45,49.8,55],
  heel:[55,61.4,71.6,79],
  staff:[84.7,92,97.4,103.6,109],
@@ -553,7 +553,7 @@ const blocksOfFight=[],sectionOf=new Map()
 const prepTime=Object.fromEntries(data.map((it,n)=>{
  if(!n)return [it.id,0]
  const prev=data[n-1],start=timing[it.id][0][1],finish=timing[prev.id].at(-1)[1]
- if(prev.p!==it.p)return [it.id,start]
+ if(prev.p!==it.p)return [it.id,Math.max(0,start)]
  if(start<finish-1e-6)throw Error('Overlapping clocks: '+it.id)
  return [it.id,Math.round((start-finish)*1000)/1000]
 }))
