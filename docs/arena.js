@@ -449,7 +449,9 @@ function drawCasts(id,s,now,v){
  for(const [start,end,names,actor] of activeWindows(sectionOf.get(id).p,now)){
   const name=castName(names,v)
   if(start>=timing[id].at(-1)[1]-1e-6)continue
-  const foe=s.foes[actor],here=foe&&now>=foe.from-.01&&now<foe.to?foeAt(s,actor,now).at:O
+  // A foe that left and came back has another key but the same label.
+  const inRoom=foe=>foe&&now>=foe.from-.01&&now<foe.to,same=Object.values(s.foes).filter(foe=>foe.label===actor&&inRoom(foe))
+  const foe=inRoom(s.foes[actor])?s.foes[actor]:same.length===1?same[0]:null,here=foe?foeAt(s,foe.key,now).at:O
   const p=px(here),width=Math.max(84,Math.min(150,13*name.length)),filled=ramp(now,start,end)*width
   const x=Math.max(-241+width/2,Math.min(241-width/2,p[0]))
   let y=Math.max(-221,p[1]-32)

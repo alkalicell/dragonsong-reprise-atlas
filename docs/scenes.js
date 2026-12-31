@@ -54,6 +54,8 @@ scenes.open=k=>{
  s.say(17.8,20.2,'騎士隨機連一人，'+roles[tied]+' 從北側過去接走').say(20.2,23.2,roles[tied]+' 帶線回北側，其他人不動').say(23.2,28.2,roles[tied]+' 吃扇形，其他人分攤').say(28.4,31,roles[other]+' 也去北側，兩王統一朝北').say(6,10,'全體攻擊')
  return s
 }
+// Adelphel comes back at one of the four cardinal walls, here in the east.
+const landed={r:4,at:[22,0],face:270,color:'#9fc0ff',from:54.6},acrossFromHim=[-4.6,0]
 scenes.slash=k=>{
  const s=script(crowd(southStack,bothNorth()))
  knights(s,{'騎':{to:38.4}})
@@ -72,9 +74,13 @@ scenes.slash=k=>{
  s.move(45.3,50,{...line(two,sides[1]),...Object.fromEntries(one.map(i=>[i,[0,-4.5*back]]))})
  beam(51.9,two,one,back>0?0:180)
  showTears(s,k,44.8,51.9,n=>k===2?n>3:n<4);showTears(s,k,51.9)
- s.team(52.6,55.5,all,[-3.5,1])
+ // The marked four step back to Grinnaux on their own side, and nobody gathers
+ // before Adelphel is back at the wall. Only then does everyone
+ // run to the far side of Grinnaux from him.
+ s.team(52.5,54.1,two,[0,4.5*back])
+ s.foe('騎落',{...landed,label:'騎'}).team(55.2,56.9,all,acrossFromHim)
  s.pill(38.5,44.8,'第一批 '+one.map(i=>roles[i]).join(' '),0,'yellow').pill(45.6,51.9,'第二批 '+two.map(i=>roles[i]).join(' '),0,'yellow')
- s.say(38.5,44.8,k===2?'點名去南，其他人在北分攤':'點名去北，其他人在南分攤').say(45.6,51.9,k===2?'點名去北，其他人在南分攤':'點名去南，其他人在北分攤').say(52.6,57,'遠離黑洞，回王腳下')
+ s.say(38.5,44.8,k===2?'點名去南，其他人在北分攤':'點名去北，其他人在南分攤').say(45.6,51.9,k===2?'點名去北，其他人在南分攤':'點名去南，其他人在北分攤').say(52.2,54.6,'先回王身邊，等騎士出現在場邊').say(54.6,57,'騎士出現，到他的對側集合')
  return s
 }
 // Adelphel lands in the east, dashes north first, then crosses the room.
@@ -84,11 +90,12 @@ const flareSpots=()=>{
  const [a,b,c,d,e]=dashStops,f=7.5/22,scale=(p,n)=>[p[0]*n,p[1]*n]
  return [a,mid(a,b),b,scale(b,f),scale(c,f),c,mid(c,d),d,scale(d,f),scale(e,f),e]
 }
+const leafTip=[-12,-9]
 // After the execution: everyone beside Adelphel, his tank on the far side.
-const dashEnd=(k,before)=>crowd([-5.6,-11.4],{[k?1:0]:[3.4,-13.6],[k?0:1]:before?[-11.4,-11.4]:[4.45,4.45]})
+const dashEnd=(k,before)=>crowd([-5.6,-11.4],{[k?1:0]:[3.4,-13.6],[k?0:1]:before?leafTip:[4.45,4.45]})
 scenes.dash=k=>{
- const s=script(crowd([-3.5,1]))
- s.foe('戰',{r:4,at:O,color:'#ff8a5c'}).foe('騎',{r:4,at:[22,0],face:270,color:'#9fc0ff',from:55})
+ const s=script(crowd(acrossFromHim))
+ s.foe('戰',{r:4,at:O,color:'#ff8a5c'}).foe('騎',landed)
  hold(s,k,'戰').aim('騎',-1e9,270)
  showTears(s,k,50)
  s.hit({t:59.8,kind:'push',from:O,lead:4,resist:true})
@@ -99,7 +106,9 @@ scenes.dash=k=>{
   s.hit({t,from:[a],b:bearing(a,b),area:['rect',gapOf(a,b),6],lead:1.1,d:['光芒劍',99,'','即死級']})
  })
  flareSpots().forEach((p,n)=>s.hit({t:64.6+n*.5,at:p,area:['c',9],lead:2.4,color:'#ffe27a',d:n?null:['明光散裂',60,'','附加傷害降低']}))
- s.team(61.2,63.9,all,[-11.5,-11.5])
+ // First straight away from Adelphel, which pulls Grinnaux out of the middle.
+ // Once the first dash shows its side, up to the tip of the carpet's leaf there.
+ s.team(60.2,62.3,all,[-11.5,0]).team(62.9,65,all,leafTip)
  // Grinnaux runs after his tank, there and back. For the way back the tank runs
  // through him and past the middle, so that he stops in the middle.
  const [hisTank,other]=[k?0:1,k?1:0]
@@ -111,7 +120,7 @@ scenes.dash=k=>{
  s.hit({t:69.1,kind:'bust',on:1,area:['c',5],lead:1.8,ok:[1],ids:[1],d:['處刑',190,'T']})
  s.move(69.6,72.4,dashEnd(k,true)).move(73.6,76.6,{[hisTank]:dashEnd(k)[hisTank]})
  s.pill(55.8,59.8,'開防擊退',0,'sky').pill(72.4,74.4,(k?'ST':'MT')+' 打斷',0,'yellow')
- s.say(55.8,59.8,'防擊退，避開黑洞').say(61.2,66.7,'往第一次衝刺那側，花紋尖端').say(66.7,69.1,'ST 離開人群吃處刑').say(72.4,74.4,'打斷至聖祥光').say(74.4,77,roles[hisTank]+' 穿過戰士，把他拉回場中')
+ s.say(55.8,59.8,'防擊退，避開黑洞').say(60,62.4,'先往騎士對側拉，把戰士帶過去').say(62.4,66.7,'看第一次衝刺往哪側，到那側的花紋尖角').say(66.7,69.1,'ST 離開人群吃處刑').say(72.4,74.4,'打斷至聖祥光').say(74.4,77,roles[hisTank]+' 穿過戰士，把他拉回場中')
  return s
 }
 // ○ D1 D2, × MT H1, △ H2 D3, □ ST D4 in this example.
