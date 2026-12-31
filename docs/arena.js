@@ -238,6 +238,7 @@ function sceneOf(id,k,v){
   entry=prev&&{team,at,drift:all.map(i=>{const p=px(team[i]),q=drawnAt(last,i,at-.001);return [q[0]-p[0],q[1]-p[1]]})}
   const s=scenes[id](k,v)
   entry=null
+  addAutos(s,id,k,prev?at:-1e9)
   s.hits.sort((a,b)=>a.t-b.t)
   written.set(key,s)
  }
@@ -289,9 +290,20 @@ function struck(s,h){
 }
 const hitStyle={aoe:'#ff8d3c',stack:gold,spread:'#ff8d6a',bust:'#ff4d5e',tower:gold,near:'#ff8a3c'}
 const hitGlow=.5
+// An auto-attack has no warning. A streak runs from the foe to its tank and a
+// word stays under the tile for a moment.
+const autoTime=1
+function drawAutos(s,now,P){
+ return s.hits.filter(h=>h.kind==='auto'&&now>=h.t-1e-6&&now<h.t+autoTime).map(h=>{
+  const p=px(foeAt(s,h.from,now).at),q=P[h.ids[0]],d=spanOf(p,q),u=ramp(now,h.t,h.t+.22),fade=1-ramp(now,h.t+.55,h.t+autoTime)
+  const streak=u<1&&d>44?line(between(p,q,Math.max(20/d,u-.45)),between(p,q,Math.max(20/d,u*(1-16/d))),h.color,5,.9):''
+  return streak+'<g data-auto="'+h.from+'" opacity="'+fade.toFixed(2)+'" stroke="#1c0a0d" stroke-width="3" stroke-linejoin="round" paint-order="stroke fill">'+g(offset(q,0,26),txt([0,0],'普攻',h.color,12.5))+'</g>'
+ }).join('')
+}
 function drawHits(s,now,still){
  let under='',over=''
  for(const h of s.hits){
+  if(h.kind==='auto')continue
   const {t,kind,lead}=h,stay=h.stay||0
   // A still shows where to stand, not the flash of a hit that has landed.
   if(now<t-lead-1e-6||now>=t+Math.max(still?0:hitGlow,stay))continue
@@ -543,7 +555,7 @@ function drawPose(pic,still=false){
  const arts=layer=>s.arts.filter(a=>a.layer===layer&&now>=a.from-1e-6&&now<a.to).map(a=>a.draw(now)).join('')
  return {
   art:hits.under+'<g clip-path="url(#clip)">'+arts('under')+foes.rings+'</g>'+drawLinks(s,now,pic.P)+foes.tokens+hits.over+arts('over'),
-  team:drawParty(pic,still)+(still?'':drawCasts(pic.mechanic,s,now,pic.v))
+  team:drawParty(pic,still)+(still?'':drawAutos(s,now,pic.P)+drawCasts(pic.mechanic,s,now,pic.v))
  }
 }
 const stillLayers=pic=>{const {art,team}=drawPose(pic,true);return art+team}

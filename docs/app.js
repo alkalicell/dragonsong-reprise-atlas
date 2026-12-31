@@ -350,7 +350,7 @@ function inspectFormation(x){
 // are read from the script that also draws them.
 function moments(id,step,variant){
  const s=sceneOf(id,method,variant),from=timeMap(id,step),to=timeMap(id,step+1)
- const list=[...activeStarts(id,variant),...namesOf(s).map(({h,d})=>[h.t,d[0]])].filter(([at])=>at>=from-1e-6&&at<to-1e-6).sort((a,b)=>a[0]-b[0])
+ const list=[...activeStarts(id,variant),...namesOf(s).filter(({h})=>h.kind!=='auto').map(({h,d})=>[h.t,d[0]])].filter(([at])=>at>=from-1e-6&&at<to-1e-6).sort((a,b)=>a[0]-b[0])
  const once=[]
  for(const [at,label] of list)if(!once.some(e=>e[1]===label&&at-e[0]<.3))once.push([at,label])
  const total=label=>once.filter(e=>e[1]===label).length,count={}

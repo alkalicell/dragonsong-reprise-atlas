@@ -18,6 +18,13 @@ for(const it of data.filter(({id})=>scenes[id]&&(!only||only.includes(id)))){
   }))
   for(const h of s.hits){
    seenHits.add(h.kind)
+   // An auto-attack needs its foe on the field and, except from the eyes, in reach.
+   if(h.kind==='auto'){
+    const foe=s.foes[h.from],far=gapOf(foeAt(s,h.from,h.t).at,placeAt(s,h.ids[0],h.t))
+    if(h.t<foe.from||h.t>=foe.to)tell(h.t,h.d[0]+' without its foe')
+    else if(it.p!==4&&far>(it.p===6?dragonReach:foe.r+3.6))tell(h.t,h.d[0]+' reaches '+roles[h.ids[0]]+' from '+far.toFixed(1))
+    continue
+   }
    if(h.t<begin-1||h.t>end+1)tell(h.t,'hit outside the walkthrough')
    if(!h.area||h.kind==='near'||h.free)continue
    const P=teamAt(s,h.t),spots=landings(s,h,h.t),label=(h.d?.[0]||h.kind)

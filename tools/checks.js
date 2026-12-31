@@ -24,7 +24,7 @@ for(const it of data){
   for(const m of s.marks)if(typeof m.icon==='number'&&!statuses[m.icon])fail(id+': unknown status '+m.icon)
   // Comets that follow someone may only reach the ones they follow.
   for(const h of s.hits)if(h.free&&h.on!==undefined)for(const i of struck(s,h))if(!list(h.on).includes(i))fail(id+' '+guides[k]+': '+roles[i]+' stands in a hit meant for others at '+h.t.toFixed(1))
-  for(const {t,d} of s.hits)if(d&&(t<begin-1e-6||t>end+1e-6))fail(id+': hit outside the mechanic, '+d[0])
+  for(const {t,d,kind} of s.hits)if(d&&kind!=='auto'&&(t<begin-1e-6||t>end+1e-6))fail(id+': hit outside the mechanic, '+d[0])
   for(let t=begin;t<=end;t+=.1){
    const [,,reach,round]=reachOf(id)
    teamAt(s,t).forEach((p,i)=>{if((round?Math.hypot(...p):Math.max(...p.map(Math.abs)))>reach+.01&&!isDown(s,i,t))fail(id+' '+guides[k]+': '+roles[i]+' is outside at '+t.toFixed(1))})
